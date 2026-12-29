@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      checksums_only:
+        description: 'Verify published files and refresh SHA256SUMS.txt only'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,6 +30,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up .NET
+        if: ${{ !inputs.checksums_only }}
         uses: actions/setup-dotnet@v4
         with:
           # Match global.json's latestPatch policy within the 10.0.1xx feature band.
@@ -50,6 +56,7 @@ jobs:
           "notes=$notes" >> $env:GITHUB_OUTPUT
 
       - name: Restore, test and publish
+        if: ${{ !inputs.checksums_only }}
         shell: pwsh
         run: |
           dotnet restore ImageMinify.sln --nologo
@@ -58,10 +65,12 @@ jobs:
           dotnet publish ImageMinify.csproj -c Release -r win-x64 --self-contained true --no-restore --nologo -o publish/win-x64
 
       - name: Install matching Velopack CLI
+        if: ${{ !inputs.checksums_only }}
         shell: pwsh
         run: dotnet tool install --global vpk --version 1.2.0
 
       - name: Download previous release metadata
+        if: ${{ !inputs.checksums_only }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,6 +85,7 @@ jobs:
           }
 
       - name: Package installer, portable build and update feed
+        if: ${{ !inputs.checksums_only }}
         shell: pwsh
         env:
           WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
@@ -113,20 +123,8 @@ jobs:
           & vpk @arguments
           if ($LASTEXITCODE -ne 0) { throw 'Velopack packaging failed.' }
 
-      - name: Create checksums
-        shell: pwsh
-        run: |
-          Get-ChildItem -LiteralPath Releases -File |
-            Where-Object Name -notin @('SHA256SUMS.txt', 'assets.win.json') |
-            Where-Object { $_.Extension -ne '.nupkg' -or $_.Name -like '*-${{ steps.version.outputs.version }}-*.nupkg' } |
-            Sort-Object Name |
-            ForEach-Object {
-              $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-              "$hash  $($_.Name)"
-            } | Set-Content -LiteralPath Releases/SHA256SUMS.txt -Encoding utf8NoBOM
-          Get-Content -LiteralPath Releases/SHA256SUMS.txt
-
       - name: Upload draft release through Velopack
+        if: ${{ !inputs.checksums_only }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -141,7 +139,50 @@ jobs:
             --merge
           if ($LASTEXITCODE -ne 0) { throw 'Velopack release upload failed.' }
 
-          gh release upload "v${{ steps.version.outputs.version }}" Releases/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --clobber
+      - name: Verify uploaded bytes and create checksums
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Velopack rewrites the two update feeds during upload. Hash the final
+          # assets and check against GitHub, keeping older local packages out.
+          $tag = "v${{ steps.version.outputs.version }}"
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$release) { throw "Cannot read $tag." }
+          $refresh = '${{ inputs.checksums_only }}' -eq 'true'
+          if ($refresh -and ($release.isDraft -or $release.isPrerelease)) { throw "Expected a published stable release." }
+          $assets = @($release.assets | Where-Object name -ne 'SHA256SUMS.txt' | Sort-Object name)
+          foreach ($name in 'ImageMinify-win-Setup.exe','ImageMinify-win-Portable.zip',"ImageMinify-$($tag.Substring(1))-full.nupkg",'RELEASES','releases.win.json') {
+            if ($name -notin $assets.name) { throw "Missing asset: $name" }
+          }
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --dir verified --pattern '*'
+          if ($LASTEXITCODE -ne 0) { throw "Could not download $tag for verification." }
+          $lines = foreach ($asset in $assets) {
+            $name = $asset.name
+            $file = Join-Path verified $name
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+            if ("sha256:$hash" -ne $asset.digest) { throw "GitHub digest mismatch: $name" }
+            if ($name -notin @('RELEASES','releases.win.json')) {
+              if ($refresh) {
+                if ("$hash  $name" -notin (Get-Content -LiteralPath verified/SHA256SUMS.txt -ErrorAction Stop)) {
+                  throw "Refusing to change a published package checksum: $name"
+                }
+              } elseif ($hash -ne (Get-FileHash -LiteralPath (Join-Path Releases $name) -Algorithm SHA256 -ErrorAction Stop).Hash) {
+                throw "Uploaded package differs from build: $name"
+              }
+            }
+            "$hash  $name"
+          }
+          $lines | Set-Content -LiteralPath SHA256SUMS.txt -Encoding utf8NoBOM
+          gh release upload $tag SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload checksums." }
+
+      - name: Publish stable release
+        if: ${{ !inputs.checksums_only }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           gh release edit "v${{ steps.version.outputs.version }}" `
             --repo $env:GITHUB_REPOSITORY `
             --title "ImageMinify v${{ steps.version.outputs.version }}" `
@@ -161,8 +202,12 @@ jobs:
           foreach ($pattern in '*-Setup.exe','*-Portable.zip','*-full.nupkg','releases.win.json','SHA256SUMS.txt') {
             if (-not ($names | Where-Object { $_ -like $pattern })) { throw "Missing release asset: $pattern" }
           }
-          foreach ($line in Get-Content -LiteralPath Releases/SHA256SUMS.txt) {
-            $assetName = $line -replace '^[0-9a-f]{64}\s{2}', ''
-            if ($assetName -notin $names) { throw "Checksum references an asset that was not uploaded: $assetName" }
+          $manifest = $release.assets | Where-Object name -eq 'SHA256SUMS.txt'
+          $hash = (Get-FileHash -LiteralPath SHA256SUMS.txt -Algorithm SHA256).Hash
+          if ("sha256:$hash" -ne $manifest.digest) { throw 'Published checksum file differs from generated file.' }
+          $lines = @(Get-Content -LiteralPath SHA256SUMS.txt)
+          foreach ($asset in $release.assets | Where-Object name -ne 'SHA256SUMS.txt') {
+            $expected = "$($asset.digest -replace '^sha256:', '')  $($asset.name)"
+            if ($expected -notin $lines) { throw "Checksum mismatch: $($asset.name)" }
           }
           Write-Host "Verified $($names.Count) assets at $($release.url)"
