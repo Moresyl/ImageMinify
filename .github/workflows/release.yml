@@ -118,6 +118,7 @@ jobs:
         run: |
           Get-ChildItem -LiteralPath Releases -File |
             Where-Object Name -notin @('SHA256SUMS.txt', 'assets.win.json') |
+            Where-Object { $_.Extension -ne '.nupkg' -or $_.Name -like '*-${{ steps.version.outputs.version }}-*.nupkg' } |
             Sort-Object Name |
             ForEach-Object {
               $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
