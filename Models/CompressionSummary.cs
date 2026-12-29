@@ -8,6 +8,8 @@ public record CompressionSummary
 
     public int ProcessedFiles { get; init; }
 
+    public int ReusedFiles { get; init; }
+
     public int SkippedFiles { get; init; }
 
     public int FailedFiles { get; init; }
@@ -50,7 +52,7 @@ public record CompressionSummary
         TimeSpan elapsed = default)
     {
         var all = results as IReadOnlyList<CompressionResult> ?? results.ToList();
-        var compressed = all.Where(result => result.State == ResultState.Compressed).ToList();
+        var compressed = all.Where(result => result.State == ResultState.Compressed && !result.IsReused).ToList();
 
         var totalOriginalSize = compressed.Sum(result => result.OriginalSize);
         var totalCompressedSize = compressed.Sum(result => result.CompressedSize);
@@ -62,6 +64,7 @@ public record CompressionSummary
         {
             TotalFiles = totalFiles,
             ProcessedFiles = compressed.Count,
+            ReusedFiles = all.Count(result => result.IsReused),
             SkippedFiles = all.Count(result => result.State == ResultState.Skipped),
             FailedFiles = all.Count(result => result.State == ResultState.Failed),
             TotalOriginalSize = totalOriginalSize,

@@ -27,10 +27,10 @@
         may hard-code a number behind this file's back.
     -->
 
-    <CornerRadius x:Key="Radius.Small">3</CornerRadius>
-    <CornerRadius x:Key="Radius.Medium">5</CornerRadius>
-    <CornerRadius x:Key="Radius.Large">8</CornerRadius>
-    <CornerRadius x:Key="Radius.XLarge">10</CornerRadius>
+    <CornerRadius x:Key="Radius.Small">6</CornerRadius>
+    <CornerRadius x:Key="Radius.Medium">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Large">12</CornerRadius>
+    <CornerRadius x:Key="Radius.XLarge">20</CornerRadius>
 
     <!--
         There is deliberately no Radius.Pill. WPF does not clamp a CornerRadius to half the side it
@@ -41,11 +41,11 @@
 
     <!-- Heights. Control is what a button, a text box and a segmented group all share, so they line
          up in a row without anyone setting a height by hand. -->
-    <sys:Double x:Key="Size.Control">30</sys:Double>
+    <sys:Double x:Key="Size.Control">34</sys:Double>
     <sys:Double x:Key="Size.Control.Small">24</sys:Double>
     <sys:Double x:Key="Size.Action">36</sys:Double>
-    <sys:Double x:Key="Size.Row">30</sys:Double>
-    <sys:Double x:Key="Size.Caption">38</sys:Double>
+    <sys:Double x:Key="Size.Row">36</sys:Double>
+    <sys:Double x:Key="Size.Caption">50</sys:Double>
 
     <sys:Double x:Key="Size.Icon">14</sys:Double>
     <sys:Double x:Key="Size.Icon.Small">11</sys:Double>
@@ -53,15 +53,12 @@
     <!--
         ==== Type ramp ========================================================================
 
-        Five sizes, and no sixth. 12 is the Windows shell's own body size (9pt) and everything else
-        is placed relative to it. A view never writes a FontSize: it picks one of the Text.* styles
-        below, which is what keeps the whole surface on one ramp.
     -->
-    <sys:Double x:Key="Font.Size.Caption">11</sys:Double>
-    <sys:Double x:Key="Font.Size.Body">12</sys:Double>
-    <sys:Double x:Key="Font.Size.Subtitle">14</sys:Double>
-    <sys:Double x:Key="Font.Size.Title">18</sys:Double>
-    <sys:Double x:Key="Font.Size.Display">21</sys:Double>
+    <sys:Double x:Key="Font.Size.Caption">12</sys:Double>
+    <sys:Double x:Key="Font.Size.Body">13</sys:Double>
+    <sys:Double x:Key="Font.Size.Subtitle">15</sys:Double>
+    <sys:Double x:Key="Font.Size.Title">19</sys:Double>
+    <sys:Double x:Key="Font.Size.Display">22</sys:Double>
 
     <!--
         ==== Spacing ==========================================================================

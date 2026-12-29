@@ -20,21 +20,21 @@
 
     <!-- ==== Backgrounds ===================================================================== -->
 
-    <Color x:Key="Color.Bg.Base">#FFF4F4F6</Color>
+    <Color x:Key="Color.Bg.Base">#FFFFFFFF</Color>
 
     <SolidColorBrush x:Key="Brush.Bg.Base" Color="{StaticResource Color.Bg.Base}" />
-    <SolidColorBrush x:Key="Brush.Bg.Layer" Color="#D9FFFFFF" />
-    <SolidColorBrush x:Key="Brush.Bg.Card" Color="#B8FFFFFF" />
-    <SolidColorBrush x:Key="Brush.Bg.Inset" Color="#59FFFFFF" />
-    <SolidColorBrush x:Key="Brush.Bg.Control" Color="#B3FFFFFF" />
-    <SolidColorBrush x:Key="Brush.Bg.ControlHover" Color="#E6FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Bg.Layer" Color="#FFF9F9F9" />
+    <SolidColorBrush x:Key="Brush.Bg.Card" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="Brush.Bg.Inset" Color="#FFF7F7F7" />
+    <SolidColorBrush x:Key="Brush.Bg.Control" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="Brush.Bg.ControlHover" Color="#FFF7F7F7" />
     <SolidColorBrush x:Key="Brush.Bg.ControlPressed" Color="#8CF7F7F9" />
     <SolidColorBrush x:Key="Brush.Bg.ControlDisabled" Color="#4DF7F7F9" />
     <SolidColorBrush x:Key="Brush.Bg.Subtle" Color="#0A000000" />
     <SolidColorBrush x:Key="Brush.Bg.SubtleHover" Color="#12000000" />
     <SolidColorBrush x:Key="Brush.Bg.SubtlePressed" Color="#08000000" />
     <SolidColorBrush x:Key="Brush.Bg.Selected" Color="#14000000" />
-    <SolidColorBrush x:Key="Brush.Bg.Flyout" Color="#FCFAFAFC" />
+    <SolidColorBrush x:Key="Brush.Bg.Flyout" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="Brush.Bg.Scrim" Color="#59000000" />
 
     <!--
@@ -71,19 +71,19 @@
 
     <!-- ==== Text ============================================================================ -->
 
-    <SolidColorBrush x:Key="Brush.Text.Primary" Color="#E4000000" />
-    <SolidColorBrush x:Key="Brush.Text.Secondary" Color="#9E000000" />
-    <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="#70000000" />
+    <SolidColorBrush x:Key="Brush.Text.Primary" Color="#FF171717" />
+    <SolidColorBrush x:Key="Brush.Text.Secondary" Color="#FF5D5D5D" />
+    <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="#FF737373" />
     <SolidColorBrush x:Key="Brush.Text.Disabled" Color="#48000000" />
     <SolidColorBrush x:Key="Brush.Text.OnAccent" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="Brush.Text.Accent" Color="#FF4038C9" />
+    <SolidColorBrush x:Key="Brush.Text.Accent" Color="#FF171717" />
 
     <!-- ==== Strokes ========================================================================= -->
 
-    <SolidColorBrush x:Key="Brush.Stroke.Subtle" Color="#0F000000" />
-    <SolidColorBrush x:Key="Brush.Stroke.Default" Color="#1F000000" />
+    <SolidColorBrush x:Key="Brush.Stroke.Subtle" Color="#FFEEEEEE" />
+    <SolidColorBrush x:Key="Brush.Stroke.Default" Color="#FFDEDEDE" />
     <SolidColorBrush x:Key="Brush.Stroke.Strong" Color="#2E000000" />
-    <SolidColorBrush x:Key="Brush.Stroke.Divider" Color="#12000000" />
+    <SolidColorBrush x:Key="Brush.Stroke.Divider" Color="#FFE9E9E9" />
     <SolidColorBrush x:Key="Brush.Stroke.Focus" Color="#E4000000" />
     <SolidColorBrush x:Key="Brush.Stroke.FocusInner" Color="#FFFFFFFF" />
 
@@ -103,15 +103,15 @@
         along its own length.
     -->
 
-    <Color x:Key="Color.Accent">#FF4F46E5</Color>
+    <Color x:Key="Color.Accent">#FF171717</Color>
 
     <SolidColorBrush x:Key="Brush.Accent.Default" Color="{StaticResource Color.Accent}" />
-    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#FF443CD1" />
-    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#FF3B34B8" />
-    <SolidColorBrush x:Key="Brush.Accent.Disabled" Color="#FFC3C4D4" />
-    <SolidColorBrush x:Key="Brush.Accent.Subtle" Color="#144F46E5" />
-    <SolidColorBrush x:Key="Brush.Accent.SubtleHover" Color="#234F46E5" />
-    <SolidColorBrush x:Key="Brush.Accent.Stroke" Color="#3D4F46E5" />
+    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#FF363636" />
+    <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#FF4A4A4A" />
+    <SolidColorBrush x:Key="Brush.Accent.Disabled" Color="#FFCECECE" />
+    <SolidColorBrush x:Key="Brush.Accent.Subtle" Color="#FFF0F0F0" />
+    <SolidColorBrush x:Key="Brush.Accent.SubtleHover" Color="#FFEAEAEA" />
+    <SolidColorBrush x:Key="Brush.Accent.Stroke" Color="#FFDBDBDB" />
 
     <!-- ==== Status ========================================================================== -->
 
@@ -136,9 +136,9 @@
     <SolidColorBrush x:Key="Brush.Danger.FillHover" Color="#FFB2271A" />
     <SolidColorBrush x:Key="Brush.Danger.FillPressed" Color="#FF9C2216" />
 
-    <SolidColorBrush x:Key="Brush.Info" Color="#FF4F46E5" />
-    <SolidColorBrush x:Key="Brush.Info.Bg" Color="#FFEEEDFC" />
-    <SolidColorBrush x:Key="Brush.Info.Stroke" Color="#3D4F46E5" />
+    <SolidColorBrush x:Key="Brush.Info" Color="#FF343434" />
+    <SolidColorBrush x:Key="Brush.Info.Bg" Color="#FFF5F5F5" />
+    <SolidColorBrush x:Key="Brush.Info.Stroke" Color="#FFE5E5E5" />
 
     <!-- ==== Elevation ======================================================================= -->
 
@@ -160,4 +160,8 @@
         ShadowDepth="7"
         Color="{StaticResource Color.Shadow}" />
 
+    <SolidColorBrush x:Key="Brush.Preset.Web" Color="#FF29805C" />
+    <SolidColorBrush x:Key="Brush.Preset.Social" Color="#FF3776BC" />
+    <SolidColorBrush x:Key="Brush.Preset.Archive" Color="#FFB4751C" />
+    <SolidColorBrush x:Key="Brush.Preset.Minimum" Color="#FF9261C4" />
 </ResourceDictionary>

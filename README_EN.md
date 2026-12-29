@@ -22,12 +22,13 @@ This project has two versions for different use cases:
 
 - **Multiple formats**: Reads JPEG / PNG / BMP / WebP, writes JPEG / PNG / WebP or keeps the original format
 - **Target size**: Enter a size in KB and the engine bisects for the highest quality that still fits — no manual trial and error
-- **Presets**: Web, Social, Archive and Maximum compression, with every setting spelled out on the chip; touching any control clears the highlight
+- **Presets** include Web, Social, Archive and Smallest. Hover over a preset to see its settings.
+- **Verified reuse** checks the settings and SHA-256 hashes of both source and output before reusing a file in the same session. Overwrite mode always bypasses reuse.
 - **Parallel batches**: Encodes one image per core, cancellable, and results already finished are kept
 - **Resizing**: By longest edge in pixels or by percentage; images already smaller than the target are never upscaled
 - **Four output destinations**: Suffix, a `compressed` sub-folder, a chosen output folder (mirroring sub-directories), or overwrite in place
 - **Skip when larger**: Re-encoding an already-optimised image usually grows it — the original is kept instead by default
-- **Metadata control**: Keep, reduce (camera / date / software only), or strip EXIF, IPTC, XMP and the colour profile outright
+- **Metadata control**: Reduce camera / date / software information or strip EXIF, IPTC and XMP while retaining the ICC display profile to prevent colour shifts
 - **Before/after view**: Any result row opens a wipe comparison — drag anywhere on the picture to inspect the difference pixel by pixel. Scroll to magnify up to 1:1 and beyond, where the picture is drawn nearest-neighbour so the ringing and blocking the encoder left are visible as they are; transparency shows over a checkerboard
 - **CSV report**: Exports original/compressed size, ratio, dimensions, quality, elapsed time and errors per file
 - **Native acceleration**: imagequant / MozJPEG / oxipng are used automatically when present, with an ImageSharp fallback when they are not
@@ -48,21 +49,19 @@ This project has two versions for different use cases:
 
 ## Screenshot
 
-![ImageMinify 3.0.0 Main Interface](Assets/screenshot-v3.0.0.png)
+![ImageMinify 3.1.0 desktop workspace in dark mode](Assets/screenshot-v3.1.0-en.png)
 
 ## Latest Release
 
-**v3.0.0** — UI rebuild and compression engine rewrite
+**v3.1.0** adds a collapsible task sidebar, a dedicated compression settings panel and searchable results. See [benchmarks and reproduction steps](docs/PERFORMANCE.md).
 
-Download it from the [Releases](https://github.com/Moresyl/ImageMinify/releases) page.
+Get the latest version on [GitHub Releases](https://github.com/Moresyl/ImageMinify/releases/latest). NuGet still reports advisories for the image library. Use images from trusted sources.
 
 ## Installation
 
 ### Method 1: Download Executable
 
-1. Download the latest version from the [Releases](https://github.com/Moresyl/ImageMinify/releases) page
-2. Extract the downloaded file
-3. Double-click `ImageMinify.exe` to run
+Run the [Windows x64 installer](https://github.com/Moresyl/ImageMinify/releases/latest/download/ImageMinify-win-Setup.exe) or extract the entire [portable archive](https://github.com/Moresyl/ImageMinify/releases/latest/download/ImageMinify-win-Portable.zip) and open `ImageMinify.exe`. The release includes `SHA256SUMS.txt` for download verification.
 
 ### Method 2: Build from Source
 
@@ -85,7 +84,7 @@ dotnet run -c Release
 
 1. **Add images**:
    - Drag files or folders straight into the window
-   - Or use the "Add files" / "Add folder" buttons
+   - Use Add images or Add folder, or press `Ctrl+V` after copying files in Explorer
    - Folders can optionally be walked recursively
 
 2. **Pick a preset, or set it up yourself**:
@@ -100,9 +99,17 @@ dotnet run -c Release
    - Overwrite the originals (irreversible — confirmed before the run starts)
 
 4. **Start compressing**:
-   - Progress and finished results appear live, and the run can be cancelled at any point
+   - Click the up arrow or press `Ctrl+Enter` to start. Follow progress live or stop at any point
    - Each result row can open the file, reveal it in Explorer, or open the before/after view
-   - Export a CSV report when you need a record
+   - Press `Ctrl+F` to search by name or filter for failures and missed size targets. CSV export includes the whole batch
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+B` / `Ctrl+N` | Toggle sidebar / new task |
+| `Ctrl+O` / `Ctrl+Shift+O` | Add images / add folder |
+| `Ctrl+V` | Paste files or folders copied in Explorer |
+| `Ctrl+,` / `Ctrl+Enter` | Open compression settings / start compression |
+| `Ctrl+F` | Search results |
 
 ## Publishing
 

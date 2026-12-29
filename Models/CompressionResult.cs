@@ -63,6 +63,8 @@ public record CompressionResult
     /// </summary>
     public bool TargetMissed { get; init; }
 
+    public bool IsReused { get; init; }
+
     public TimeSpan Elapsed { get; init; }
 
     public bool Success => State is ResultState.Compressed or ResultState.Skipped;
@@ -82,10 +84,11 @@ public record CompressionResult
 
     public string FileName => Path.GetFileName(OriginalPath);
 
-    public long BytesSaved => State == ResultState.Compressed ? OriginalSize - CompressedSize : 0;
+    public long BytesSaved => State == ResultState.Compressed && !IsReused ? OriginalSize - CompressedSize : 0;
 
     public string CompressionRatioDisplay => State switch
     {
+        ResultState.Compressed when IsReused => Strings.Get("Str.State.Reused"),
         ResultState.Compressed => $"{CompressionRatio:F1}%",
         ResultState.Skipped => Strings.Get("Str.State.Skipped"),
         _ => Strings.Get("Str.State.Failed"),

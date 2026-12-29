@@ -27,7 +27,8 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          # Match global.json's latestPatch policy within the 10.0.1xx feature band.
+          dotnet-version: 10.0.1xx
 
       - name: Read and validate version
         id: version
@@ -117,6 +118,7 @@ jobs:
         run: |
           Get-ChildItem -LiteralPath Releases -File |
             Where-Object Name -notin @('SHA256SUMS.txt', 'assets.win.json') |
+            Where-Object { $_.Extension -ne '.nupkg' -or $_.Name -like '*-${{ steps.version.outputs.version }}-*.nupkg' } |
             Sort-Object Name |
             ForEach-Object {
               $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()

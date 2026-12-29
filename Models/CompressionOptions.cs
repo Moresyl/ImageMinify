@@ -57,7 +57,7 @@ public sealed record CompressionOptions
     public int ScaleValue { get; init; } = 1920;
 
     /// <summary>
-    /// Drop EXIF, IPTC, XMP and the colour profile. Worth a few kilobytes on a phone photo, and it
+    /// Drop EXIF, IPTC and XMP, retaining the display colour profile. This
     /// is also what removes the GPS coordinates before an image goes anywhere public.
     /// </summary>
     public bool StripMetadata { get; init; }
@@ -74,11 +74,17 @@ public sealed record CompressionOptions
     /// </summary>
     public bool SkipWhenLarger { get; init; } = true;
 
+    /// <summary>Reuse identical, verified outputs created in this session, except for overwrite runs.</summary>
+    public bool ReuseUnchanged { get; init; } = true;
+
     public OutputMode OutputMode { get; init; } = OutputMode.Suffix;
 
     public string OutputFolder { get; init; } = string.Empty;
 
     public string Suffix { get; init; } = "_compressed";
+
+    internal bool HasInvalidSuffix =>
+        OutputMode == OutputMode.Suffix && Suffix.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0;
 
     /// <summary>Walk sub-directories when the source is a folder.</summary>
     public bool Recursive { get; init; }
