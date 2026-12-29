@@ -391,6 +391,43 @@ public sealed class MainViewModelTests : IDisposable
 
     // ==== Helpers =============================================================================
 
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void Import_RespectsRecursionAndCanonicalizesPaths(bool recursive, int count)
+    {
+        var vm = Create();
+        vm.Recursive = recursive;
+        var sub = Directory.CreateDirectory(Path.Combine(_tempDirectory, "nested")).FullName;
+        var file = CreateFile(Path.Combine("nested", "photo.jpg"));
+        vm.AddPaths([_tempDirectory, _tempDirectory + Path.DirectorySeparatorChar, file, Path.Combine(sub, ".", "photo.jpg")]);
+        Assert.Equal(count, vm.Sources.Count);
+    }
+
+    [Fact]
+    public void Preset_CannotChangeFormatWhileOverwriting()
+    {
+        var vm = Create();
+        vm.OutputMode = OutputMode.Overwrite;
+        vm.ApplyPresetCommand.Execute(vm.Presets.First());
+        Assert.Equal("original", vm.OutputFormat);
+    }
+
+    [Fact]
+    public void NewTask_ClearsWorkspaceAndPreservesPreferencesAndFiles()
+    {
+        var vm = Create();
+        var path = CreateFile("source.jpg");
+        vm.AddPaths([path]);
+        vm.Results.Add(CompressionResult.Failure(path, "error"));
+        vm.Quality = 71;
+        vm.NewTaskCommand.Execute(null);
+        Assert.False(vm.HasSources);
+        Assert.False(vm.HasResults);
+        Assert.Equal(71, vm.Quality);
+        Assert.True(File.Exists(path));
+    }
+
     private MainViewModel Create(SettingsService? settingsService = null, IUpdateService? updateService = null) =>
         new(
             new FakeImageCompressor(),

@@ -33,6 +33,7 @@ public sealed class SettingsServiceTests : IDisposable
                 StripMetadata = true,
                 TargetSizeBytes = 500 * 1024L,
                 SkipWhenLarger = false,
+                ReuseUnchanged = false,
                 OutputMode = OutputMode.CustomFolder,
                 OutputFolder = _tempDirectory,
                 Suffix = "_small",

@@ -22,7 +22,8 @@
 
 - **多格式支持**：输入 JPEG / PNG / BMP / WebP，输出 JPEG / PNG / WebP 或保持原格式
 - **目标体积**：填入目标 KB，引擎二分查找能落在该体积以内的最高质量，无需手动试参数
-- **预设**：网页 / 社交媒体 / 存档 / 极限压缩四组预设，参数在界面上写明，改动任一项预设高亮即取消
+- **预设**　网页、社交媒体、存档和极限压缩四组预设，悬停可查看参数。
+- **校验后复用**　同一会话内再次处理相同文件时，核对参数和原图、输出的 SHA-256。匹配后复用已有文件，避免重复编码。覆盖模式始终重新处理。
 - **批量并行**：按 CPU 核心数并行编码，可取消，取消后已完成的结果照常保留
 - **尺寸缩放**：按长边像素或百分比缩放，小于目标尺寸的图片不会被放大
 - **四种输出去向**：加后缀 / 写入 `compressed` 子目录 / 指定输出目录（保持子目录结构）/ 覆盖原文件
@@ -48,21 +49,19 @@
 
 ## 截图
 
-![ImageMinify 3.0.0 主界面](Assets/screenshot-v3.0.0.png)
+![ImageMinify 3.1.0 浅色桌面工作区](Assets/screenshot-v3.1.0.png)
 
 ## 最新版本
 
-**v3.0.0** — 界面重构与压缩引擎重写
+**v3.1.0** 带来可折叠的任务侧栏、集中式压缩设置和可搜索的结果列表。查看[性能实测与复现方法](docs/PERFORMANCE.md)。
 
-从 [Releases](https://github.com/Moresyl/ImageMinify/releases) 下载最新版本。
+从 [GitHub Releases](https://github.com/Moresyl/ImageMinify/releases/latest) 下载最新版本。当前图像库仍有 NuGet 安全告警，请仅处理可信来源的图片。
 
 ## 安装方法
 
 ### 方法 1：下载可执行文件
 
-1. 从 [Releases](https://github.com/Moresyl/ImageMinify/releases) 页面下载最新版本
-2. 解压缩下载的文件
-3. 双击 `ImageMinify.exe` 运行程序
+直接运行 [Windows x64 安装包](https://github.com/Moresyl/ImageMinify/releases/latest/download/ImageMinify-win-Setup.exe)，或完整解压[便携版](https://github.com/Moresyl/ImageMinify/releases/latest/download/ImageMinify-win-Portable.zip)后打开 `ImageMinify.exe`。发布页的 `SHA256SUMS.txt` 可用于核对下载文件。
 
 ### 方法 2：从源代码构建
 
@@ -85,7 +84,7 @@ dotnet run -c Release
 
 1. **添加图片**：
    - 直接把图片或文件夹拖进窗口
-   - 或点击「添加文件」「添加文件夹」按钮
+   - 点击「添加图片」或「添加文件夹」，也可复制资源管理器中的文件后按 `Ctrl+V`
    - 文件夹可选择是否递归处理子目录
 
 2. **选一个预设，或自己调**：
@@ -100,9 +99,17 @@ dotnet run -c Release
    - 覆盖原文件（不可撤销，开始前会二次确认）
 
 4. **开始压缩**：
-   - 点击「开始压缩」，进度与已完成结果实时显示，随时可取消
+   - 点击输入框右侧的上箭头或按 `Ctrl+Enter`，进度与已完成结果实时显示，随时可停止
    - 结果行可打开文件、定位到文件夹、或打开前后对比预览
-   - 需要留档时导出 CSV 报告
+   - 按 `Ctrl+F` 搜索文件名，或仅显示失败和未达标的图片。CSV 报告始终包含整个批次
+
+| 快捷键 | 操作 |
+| --- | --- |
+| `Ctrl+B` / `Ctrl+N` | 切换侧栏 / 新建任务 |
+| `Ctrl+O` / `Ctrl+Shift+O` | 添加图片 / 添加文件夹 |
+| `Ctrl+V` | 粘贴资源管理器中复制的文件或文件夹 |
+| `Ctrl+,` / `Ctrl+Enter` | 打开压缩设置 / 开始压缩 |
+| `Ctrl+F` | 搜索结果 |
 
 ## 发布构建
 

@@ -125,6 +125,36 @@ public partial class MainViewModel : ObservableObject
 
     public bool HasResults => Results.Count > 0;
 
+    [ObservableProperty]
+    private bool _isSidebarOpen = true;
+
+    [ObservableProperty]
+    private bool _isOptionsOpen;
+
+    [RelayCommand]
+    private void ToggleSidebar() => IsSidebarOpen = !IsSidebarOpen;
+
+    [RelayCommand]
+    private void ToggleOptions() => IsOptionsOpen = !IsOptionsOpen;
+
+    [RelayCommand]
+    private void NewTask()
+    {
+        if (IsCompressing) return;
+        ClearResults();
+        ClearSources();
+        ProgressText = string.Empty;
+    }
+
+    public string FormatLabel => OutputFormat switch
+    {
+        "jpeg" => "JPEG", "png" => "PNG", "webp" => "WebP",
+        _ => Strings.Get("Str.Desktop.Original"),
+    };
+
+    public string QualityLabel => TargetSizeKb > 0
+        ? $"≤ {TargetSizeKb} KB" : Strings.Format("Str.Desktop.Quality", Quality);
+
     // ==== Compression settings ==============================================================
 
     [ObservableProperty]
@@ -151,6 +181,9 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _skipWhenLarger = true;
+
+    [ObservableProperty]
+    private bool _reuseUnchanged = true;
 
     [ObservableProperty]
     private OutputMode _outputMode = OutputMode.Suffix;
@@ -362,6 +395,7 @@ public partial class MainViewModel : ObservableObject
         StripMetadata = options.StripMetadata;
         TargetSizeKb = (int)(options.TargetSizeBytes / 1024);
         SkipWhenLarger = options.SkipWhenLarger;
+        ReuseUnchanged = options.ReuseUnchanged;
         OutputMode = options.OutputMode;
         OutputFolder = options.OutputFolder;
         Suffix = options.Suffix;
@@ -395,6 +429,7 @@ public partial class MainViewModel : ObservableObject
     public async Task ShutdownAsync()
     {
         _saveCts?.Cancel();
+        _scanCts?.Cancel();
         _updateCts?.Cancel();
         await _settingsService.SaveAsync(BuildSnapshot());
     }
@@ -408,16 +443,21 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void AddPaths(IEnumerable<string> paths)
     {
+        if (IsCompressing) return;
+        var seen = Sources.Select(item => item.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var directories = Sources.Where(item => item.IsDirectory).Select(item => item.Path)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var added = 0;
 
         foreach (var path in paths)
         {
             var item = SourceItem.TryCreate(path);
-            if (item is null || IsAlreadyCovered(item))
+            if (item is null || !seen.Add(item.Path) || Covered(item))
             {
                 continue;
             }
 
+            if (item.IsDirectory) directories.Add(item.Path);
             Sources.Add(item);
             added++;
         }
@@ -427,30 +467,19 @@ public partial class MainViewModel : ObservableObject
             QueueScan();
             QueueSave();
         }
-    }
 
-    private bool IsAlreadyCovered(SourceItem candidate)
-    {
-        foreach (var existing in Sources)
+        bool Covered(SourceItem candidate)
         {
-            if (string.Equals(existing.Path, candidate.Path, StringComparison.OrdinalIgnoreCase))
+            if (directories.Count == 0 || (!Recursive && candidate.IsDirectory)) return false;
+            var parent = Path.GetDirectoryName(candidate.Path);
+            while (parent is not null)
             {
-                return true;
+                if (directories.Contains(parent)) return true;
+                if (!Recursive) break;
+                parent = Path.GetDirectoryName(parent);
             }
-
-            if (existing.IsDirectory && IsUnder(candidate.Path, existing.Path))
-            {
-                return true;
-            }
+            return false;
         }
-
-        return false;
-    }
-
-    private static bool IsUnder(string path, string directory)
-    {
-        var normalised = directory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return path.StartsWith(normalised, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task AddFilesAsync()
@@ -538,7 +567,7 @@ public partial class MainViewModel : ObservableObject
             var (count, bytes) = await Task.Run(
                 () =>
                 {
-                    var files = _compressor.Expand(paths, options);
+                    var files = _compressor.Expand(paths, options, ct);
                     var total = 0L;
 
                     foreach (var file in files)
@@ -603,6 +632,14 @@ public partial class MainViewModel : ObservableObject
         }
 
         var options = BuildOptions();
+        if (options.HasInvalidSuffix)
+        {
+            await ShowMessageAsync(
+                Strings.Get("Str.Output.SuffixLabel"),
+                Strings.Get("Str.Error.InvalidSuffix"),
+                StatusSeverity.Warning);
+            return;
+        }
         var paths = Sources.Select(source => source.Path).ToList();
 
         Results.Clear();
@@ -620,7 +657,7 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
-            var files = await Task.Run(() => _compressor.Expand(paths, options), token);
+            var files = await Task.Run(() => _compressor.Expand(paths, options, token), token);
 
             if (files.Count == 0)
             {
@@ -726,7 +763,9 @@ public partial class MainViewModel : ObservableObject
         var severity = summary.FailedFiles > 0 ? StatusSeverity.Warning : StatusSeverity.Success;
         var title = Strings.Get(summary.FailedFiles > 0 ? "Str.Summary.Title.Partial" : "Str.Summary.Title.Done");
 
-        var message = summary.ProcessedFiles == 0
+        var message = summary.ProcessedFiles == 0 && summary.ReusedFiles > 0
+            ? Strings.Get("Str.Summary.Verified")
+            : summary.ProcessedFiles == 0
             ? Strings.Get("Str.Summary.NothingSmaller")
             : Strings.Format(
                 "Str.Summary.Body",
@@ -743,6 +782,9 @@ public partial class MainViewModel : ObservableObject
     private static string BuildRunDetail(CompressionSummary summary)
     {
         var parts = new List<string> { Strings.Format("Str.Summary.Elapsed", summary.ElapsedDisplay) };
+
+        if (summary.ReusedFiles > 0)
+            parts.Add(Strings.Format("Str.Summary.Reused", summary.ReusedFiles));
 
         if (summary.SkippedFiles > 0)
         {
@@ -768,6 +810,7 @@ public partial class MainViewModel : ObservableObject
         StripMetadata = StripMetadata,
         TargetSizeBytes = Math.Max(0, TargetSizeKb) * 1024L,
         SkipWhenLarger = SkipWhenLarger,
+        ReuseUnchanged = ReuseUnchanged,
         OutputMode = OutputMode,
         OutputFolder = OutputFolder,
         Suffix = string.IsNullOrWhiteSpace(Suffix) ? "_compressed" : Suffix,
@@ -809,7 +852,7 @@ public partial class MainViewModel : ObservableObject
 
         // Set through the properties rather than swapping an options object, so each change raises
         // its own notification and the sliders and segments move to match.
-        OutputFormat = preset.OutputFormat;
+        OutputFormat = IsOverwriting ? "original" : preset.OutputFormat;
         Quality = preset.Quality;
         ScaleMode = preset.ScaleMode;
         StripMetadata = preset.StripMetadata;
@@ -1152,6 +1195,8 @@ public partial class MainViewModel : ObservableObject
         QueueScan();
 
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(FormatLabel));
+        OnPropertyChanged(nameof(QualityLabel));
         OnPropertyChanged(nameof(EngineCapabilities));
         OnPropertyChanged(nameof(CurrentVersion));
         OnPropertyChanged(nameof(UpdateNotes));
@@ -1292,12 +1337,14 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnOutputFormatChanged(string value)
     {
+        OnPropertyChanged(nameof(FormatLabel));
         RefreshActivePreset();
         QueueSave();
     }
 
     partial void OnQualityChanged(int value)
     {
+        OnPropertyChanged(nameof(QualityLabel));
         RefreshActivePreset();
         QueueSave();
     }
@@ -1338,12 +1385,15 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnTargetSizeKbChanged(int value)
     {
+        OnPropertyChanged(nameof(QualityLabel));
         OnPropertyChanged(nameof(IsQualityEnabled));
         RefreshActivePreset();
         QueueSave();
     }
 
     partial void OnSkipWhenLargerChanged(bool value) => QueueSave();
+
+    partial void OnReuseUnchangedChanged(bool value) => QueueSave();
 
     partial void OnOutputModeChanged(OutputMode value)
     {
@@ -1357,10 +1407,15 @@ public partial class MainViewModel : ObservableObject
             OutputFormat = "original";
         }
 
+        QueueScan();
         QueueSave();
     }
 
-    partial void OnOutputFolderChanged(string value) => QueueSave();
+    partial void OnOutputFolderChanged(string value)
+    {
+        QueueScan();
+        QueueSave();
+    }
 
     partial void OnSuffixChanged(string value)
     {

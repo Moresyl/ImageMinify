@@ -16,6 +16,7 @@ MsixPackages/
 bin/Debug/
 bin/Release/
 publish/
+tmp/
 tests/**/bin/
 tests/**/obj/
 

@@ -49,8 +49,8 @@
     <Content Include="..\..\.github\workflows\release.yml" CopyToOutputDirectory="PreserveNewest">
       <Link>ReleaseContract\release.yml</Link>
     </Content>
-    <Content Include="..\..\.github\release-notes\3.0.0.md" CopyToOutputDirectory="PreserveNewest">
-      <Link>ReleaseContract\3.0.0.md</Link>
+    <Content Include="..\..\.github\release-notes\*.md" CopyToOutputDirectory="PreserveNewest">
+      <Link>ReleaseContract\%(Filename)%(Extension)</Link>
     </Content>
   </ItemGroup>
 </Project>

@@ -12,8 +12,8 @@
     Title="ImageMinify"
     Width="1200"
     Height="820"
-    MinWidth="1000"
-    MinHeight="660"
+    MinWidth="940"
+    MinHeight="620"
     d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
     AllowDrop="True"
     Background="{DynamicResource Brush.Bg.Base}"
@@ -54,10 +54,10 @@
             virtualization exists to avoid on a list that can hold ten thousand files.
         -->
         <GridLength x:Key="Col.State">20</GridLength>
-        <GridLength x:Key="Col.Dimensions">118</GridLength>
+        <GridLength x:Key="Col.Dimensions">176</GridLength>
         <GridLength x:Key="Col.Size">74</GridLength>
         <GridLength x:Key="Col.Arrow">18</GridLength>
-        <GridLength x:Key="Col.Ratio">60</GridLength>
+        <GridLength x:Key="Col.Ratio">68</GridLength>
         <GridLength x:Key="Col.Actions">52</GridLength>
 
         <!-- The gap between two stacked cards, and between a section and the next one down. -->
@@ -90,560 +90,789 @@
         <Style x:Key="Column.Header" TargetType="TextBlock" BasedOn="{StaticResource Text.Section}">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
+        <Style x:Key="LineIcon" TargetType="Path">
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Control}}" />
+            <Setter Property="StrokeThickness" Value="1.55" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Surface" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontFamily" Value="{StaticResource Font.Family}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.Visual}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="SurfaceBorder" Background="{TemplateBinding Background}" CornerRadius="10"
+                                BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SurfaceBorder" Property="Background" Value="{DynamicResource Brush.Bg.SubtleHover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="SurfaceBorder" Property="Background" Value="{DynamicResource Brush.Bg.Selected}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource Surface}">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="Send" TargetType="Button" BasedOn="{StaticResource Tool}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Default}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Circle" CornerRadius="18" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Circle" Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Circle" Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Circle" Property="Background" Value="{DynamicResource Brush.Accent.Disabled}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Suggestion" TargetType="Button" BasedOn="{StaticResource Surface}">
+            <Setter Property="Height" Value="39" />
+            <Setter Property="Margin" Value="4,3" />
+            <Setter Property="Padding" Value="15,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke.Default}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Pill" CornerRadius="19" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"
+                                Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Brush.Bg.Subtle}" />
+                            </Trigger>
+                            <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                    <MultiBinding Converter="{StaticResource MultiEquality}">
+                                        <Binding Path="Key" />
+                                        <Binding Path="DataContext.ActivePresetKey" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                    </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Brush.Text.Primary}" />
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Brush.Bg.SubtleHover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Geometry x:Key="Line.Sidebar">M5,3 H19 Q22,3 22,6 V18 Q22,21 19,21 H5 Q2,21 2,18 V6 Q2,3 5,3 Z M9,3 V21</Geometry>
+        <Geometry x:Key="Line.New">M12,4 H6 Q3,4 3,7 V18 Q3,21 6,21 H17 Q20,21 20,18 V12 M9,15 L10,11 L19,2 Q20,1 22,3 Q23,4 22,5 L13,14 Z</Geometry>
+        <Geometry x:Key="Line.Image">M6,3 H18 Q21,3 21,6 V18 Q21,21 18,21 H6 Q3,21 3,18 V6 Q3,3 6,3 Z M3,17 L8,12 Q9,11 10,12 L13,15 L16,12 Q17,11 18,12 L21,15 M16,8 A1.5,1.5 0 1 0 13,8 A1.5,1.5 0 1 0 16,8</Geometry>
+        <Geometry x:Key="Line.Folder">M2,7 Q2,4 5,4 H9 L12,7 H19 Q22,7 22,10 V17 Q22,20 19,20 H5 Q2,20 2,17 Z</Geometry>
+        <Geometry x:Key="Line.Options">M2,6 H6 M12,6 H22 M2,18 H12 M18,18 H22 M12,6 A3,3 0 1 0 6,6 A3,3 0 1 0 12,6 M18,18 A3,3 0 1 0 12,18 A3,3 0 1 0 18,18</Geometry>
+        <Geometry x:Key="Line.Cross">M6,6 L18,18 M18,6 L6,18</Geometry>
+        <Geometry x:Key="Line.Paste">M8,5 H6 Q4,5 4,7 V19 Q4,21 6,21 H18 Q20,21 20,19 V7 Q20,5 18,5 H16 M9,3 H15 Q16,3 16,4 V6 Q16,7 15,7 H9 Q8,7 8,6 V4 Q8,3 9,3 Z M8,12 H16 M8,16 H14</Geometry>
+        <Geometry x:Key="Line.Chevron">M5,9 L12,16 L19,9</Geometry>
+        <Geometry x:Key="Line.Theme">M21,14 A9,9 0 1 1 10,3 A8,8 0 0 0 21,14 Z</Geometry>
+        <Geometry x:Key="Line.Day">M16,12 A4,4 0 1 0 8,12 A4,4 0 1 0 16,12 M12,2 V4 M12,20 V22 M2,12 H4 M20,12 H22 M5,5 L6,6 M18,18 L19,19 M5,19 L6,18 M18,6 L19,5</Geometry>
+        <Geometry x:Key="Line.Logo">M2,8 L12,2 L22,8 L12,14 Z M2,12 L12,18 L22,12 M2,16 L12,22 L22,16</Geometry>
     </Window.Resources>
 
     <Grid>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+        <Grid x:Name="Workspace">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOptionsOpen}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                        <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                        <DataTrigger Binding="{Binding IsPreviewOpen}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                        <DataTrigger Binding="{Binding IsDialogOpen}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="248" Background="{DynamicResource Brush.Bg.Layer}" BorderBrush="{DynamicResource Brush.Stroke.Subtle}"
+                    BorderThickness="0,0,1,0" Visibility="{Binding IsSidebarOpen, Converter={StaticResource BoolToVisibility}}">
+                <Grid Margin="10,0,10,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="50" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Path Style="{StaticResource LineIcon}" Stroke="{DynamicResource Brush.Text.Primary}" Data="{StaticResource Line.Logo}"
+                              HorizontalAlignment="Left" Margin="11,0,0,0" Width="23" Height="23" StrokeThickness="1.9" />
+                        <Button HorizontalAlignment="Right" Style="{StaticResource Tool}" Command="{Binding ToggleSidebarCommand}"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{DynamicResource Str.Desktop.Sidebar}">
+                            <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Sidebar}" />
+                        </Button>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                        <Button Style="{StaticResource Surface}" Command="{Binding NewTaskCommand}" ToolTip="Ctrl+N" HorizontalContentAlignment="Stretch"
+                                IsEnabled="{Binding IsCompressing, Converter={StaticResource InverseBool}}">
+                            <DockPanel>
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.New}" />
+                                <TextBlock DockPanel.Dock="Right" Text="Ctrl+N" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Tertiary}" />
+                                <TextBlock Margin="12,0,0,0" Text="{DynamicResource Str.Desktop.New}" />
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" Command="{Binding AddFilesCommand}" ToolTip="Ctrl+O">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Image}" />
+                                <TextBlock Margin="12,0,0,0" Text="{DynamicResource Str.Desktop.Files}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" Command="{Binding AddFolderCommand}" ToolTip="Ctrl+Shift+O">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Folder}" />
+                                <TextBlock Margin="12,0,0,0" Text="{DynamicResource Str.Desktop.Folder}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Surface}" Command="{Binding ToggleOptionsCommand}" ToolTip="Ctrl+,">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Options}" />
+                                <TextBlock Margin="12,0,0,0" Text="{DynamicResource Str.Desktop.Options}" />
+                            </StackPanel>
+                        </Button>
+                        <Grid Margin="10,24,2,5" Height="32">
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBlock Foreground="{DynamicResource Brush.Text.Secondary}" FontSize="13" Text="{DynamicResource Str.Desktop.FilesTitle}" />
+                                <TextBlock Foreground="{DynamicResource Brush.Text.Tertiary}" FontSize="12" Margin="7,0,0,0"
+                                           Visibility="{Binding HasSources, Converter={StaticResource BoolToVisibility}}" Text="{Binding Sources.Count}" />
+                            </StackPanel>
+                            <Button HorizontalAlignment="Right" Command="{Binding ClearSourcesCommand}" Style="{StaticResource Button.Icon.Small}"
+                                    Tag="{StaticResource Icon.Trash}" ToolTip="{DynamicResource Str.Source.Clear}"
+                                    Visibility="{Binding HasSources, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                    </StackPanel>
+                    <Grid Grid.Row="2">
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Str.Desktop.Empty}" Margin="10,5,0,0"
+                                   Visibility="{Binding HasSources, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                        <ListBox ItemsSource="{Binding Sources}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 ItemContainerStyle="{StaticResource Row}" AutomationProperties.Name="{DynamicResource Str.Desktop.FilesTitle}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:SourceItem}">
+                                    <DockPanel ToolTip="{Binding Path}" LastChildFill="True">
+                                        <Path Margin="2,0,10,0" Width="15" Height="15" Stroke="{DynamicResource Brush.Text.Secondary}">
+                                            <Path.Style>
+                                                <Style TargetType="Path" BasedOn="{StaticResource LineIcon}">
+                                                    <Setter Property="Data" Value="{StaticResource Line.Image}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                            <Setter Property="Data" Value="{StaticResource Line.Folder}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <Button DockPanel.Dock="Right" Width="26" Height="26" Style="{StaticResource Tool}" ToolTip="{DynamicResource Str.Source.Remove}"
+                                                Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
+                                            <Path Style="{StaticResource LineIcon}" Width="11" Height="11" Data="{StaticResource Line.Cross}" />
+                                        </Button>
+                                        <TextBlock VerticalAlignment="Center" FontSize="13" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                    <Grid Grid.Row="3" Margin="0,10,0,0">
+                        <Button Style="{StaticResource Surface}" Command="{Binding OpenSettingsCommand}" Margin="0,0,38,0" Height="46">
+                            <StackPanel Orientation="Horizontal">
+                                <Border CornerRadius="14" Width="28" Height="28" Background="{DynamicResource Brush.Accent.Default}">
+                                    <Path Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource Brush.Text.OnAccent}" Data="{StaticResource Icon.Settings}" />
+                                </Border>
+                                <TextBlock VerticalAlignment="Center" Margin="10,0,0,0" Text="{DynamicResource Str.Desktop.Settings}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Tool}" HorizontalAlignment="Right" Click="OnThemeClick" ToolTip="{DynamicResource Str.Caption.Theme}">
+                            <Path>
+                                <Path.Style>
+                                    <Style TargetType="Path" BasedOn="{StaticResource LineIcon}">
+                                        <Setter Property="Data" Value="{StaticResource Line.Theme}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDarkTheme}" Value="True">
+                                                <Setter Property="Data" Value="{StaticResource Line.Day}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
 
-            <!-- ==== Caption ================================================================= -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="50" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Margin="12,0,0,0" HorizontalAlignment="Left" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsSidebarOpen, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                            <Button Style="{StaticResource Tool}" Command="{Binding ToggleSidebarCommand}" ToolTip="{DynamicResource Str.Desktop.Sidebar}">
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Sidebar}" />
+                            </Button>
+                            <Button Style="{StaticResource Tool}" Command="{Binding NewTaskCommand}" ToolTip="{DynamicResource Str.Desktop.New}"
+                                    IsEnabled="{Binding IsCompressing, Converter={StaticResource InverseBool}}">
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.New}" />
+                            </Button>
+                        </StackPanel>
+                        <Button Style="{StaticResource Surface}" Command="{Binding ToggleOptionsCommand}" ToolTip="{DynamicResource Str.Desktop.Options}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="ImageMinify" FontSize="18" FontWeight="SemiBold" />
+                                <Path Style="{StaticResource LineIcon}" Margin="9,0,0,0" Stroke="{DynamicResource Brush.Text.Secondary}"
+                                      Width="11" Height="7" Data="{StaticResource Line.Chevron}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource Tool}" Command="{Binding OpenSettingsCommand}" ToolTip="{DynamicResource Str.Caption.Settings}"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,8,0"
+                                Visibility="{Binding IsSidebarOpen, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                            <Path Width="17" Height="17" Stretch="Uniform" Fill="{DynamicResource Brush.Text.Primary}" Data="{StaticResource Icon.Settings}" />
+                        </Button>
+                        <Button
+                            Click="OnMinimizeClick"
+                            Style="{StaticResource Button.Window}"
+                            Tag="{StaticResource Icon.Window.Minimize}"
+                            ToolTip="{DynamicResource Str.Caption.Minimize}" />
 
-            <Grid Grid.Row="0" Height="{StaticResource Size.Caption}">
-                <StackPanel
-                    Margin="16,0,0,0"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal">
-                    <Path
-                        Width="15"
-                        Height="15"
-                        Margin="0,-0.5,0,0"
-                        Data="{StaticResource Icon.Compress}"
-                        Fill="{DynamicResource Brush.Accent.Default}"
-                        SnapsToDevicePixels="True"
-                        Stretch="Uniform" />
-                    <TextBlock
-                        Margin="9,0,0,0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource Text.BodyStrong}"
-                        Text="ImageMinify" />
-                    <TextBlock
-                        Margin="8,0,0,0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource Text.Caption}"
-                        Text="{DynamicResource Str.App.Tagline}" />
-                </StackPanel>
+                        <Button Click="OnMaximizeClick">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource Button.Window}">
+                                    <Setter Property="Tag" Value="{StaticResource Icon.Window.Maximize}" />
+                                    <Setter Property="ToolTip" Value="{DynamicResource Str.Caption.Maximize}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                            <Setter Property="Tag" Value="{StaticResource Icon.Window.Restore}" />
+                                            <Setter Property="ToolTip" Value="{DynamicResource Str.Caption.Restore}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
 
-                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                    <Button
-                        Command="{Binding OpenSettingsCommand}"
-                        Style="{StaticResource Button.Window}"
-                        Tag="{StaticResource Icon.Settings}"
-                        ToolTip="{DynamicResource Str.Caption.Settings}" />
+                        <Button
+                            Click="OnCloseClick"
+                            Style="{StaticResource Button.Window.Close}"
+                            Tag="{StaticResource Icon.Window.Close}"
+                            ToolTip="{DynamicResource Str.Caption.Close}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="1" Margin="32,12,32,152" MaxWidth="964" Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Grid Width="154" Margin="0,0,10,0">
+                                <TextBox x:Name="ResultSearch" TextChanged="OnResultSearchChanged" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="{DynamicResource Str.Desktop.Search}" />
+                                <TextBlock Text="{DynamicResource Str.Desktop.Search}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Brush.Text.Secondary}" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=ResultSearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <TextBlock Text="{DynamicResource Str.Desktop.Issues}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <ToggleButton x:Name="IssuesOnly" Style="{StaticResource Switch}" Click="OnIssueFilterClick"
+                                          AutomationProperties.Name="{DynamicResource Str.Desktop.Issues}" />
+                            <Button Margin="10,0,6,0" Command="{Binding ExportReportCommand}" Content="{DynamicResource Str.Results.Export}"
+                                    Style="{StaticResource Button.Subtle}" Tag="{StaticResource Icon.Export}" />
+                            <Button Command="{Binding ClearResultsCommand}" Style="{StaticResource Tool}" ToolTip="{DynamicResource Str.Results.Clear}">
+                                <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Trash}" Fill="{DynamicResource Brush.Text.Secondary}" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Text.Title}" Text="{DynamicResource Str.Desktop.Results}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <!-- Four figures, one line, all in tabular numerals so the run's headline
+                         does not jitter sideways as the counts tick up. -->
+                    <UniformGrid
+                        Grid.Row="1"
+                        Margin="{StaticResource Gap.Card}"
+                        Columns="5"
+                        Visibility="{Binding Summary.HasResults, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.ProcessedFiles}" />
+                            <TextBlock
+                                Margin="0,1,0,0"
+                                Style="{StaticResource Text.Caption}"
+                                Text="{DynamicResource Str.Stats.Compressed}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock
+                                Foreground="{DynamicResource Brush.Success}"
+                                Style="{StaticResource Text.Metric}"
+                                Text="{Binding Summary.BytesSavedFormatted}" />
+                            <TextBlock
+                                Margin="0,1,0,0"
+                                Style="{StaticResource Text.Caption}"
+                                Text="{DynamicResource Str.Stats.Saved}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.OverallCompressionRatioDisplay}" />
+                            <TextBlock
+                                Margin="0,1,0,0"
+                                Style="{StaticResource Text.Caption}"
+                                Text="{DynamicResource Str.Stats.Ratio}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.ElapsedDisplay}" />
+                            <TextBlock
+                                Margin="0,1,0,0"
+                                Style="{StaticResource Text.Caption}"
+                                Text="{DynamicResource Str.Stats.Elapsed}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.ReusedFiles}" />
+                            <TextBlock Margin="0,1,0,0" Style="{StaticResource Text.Caption}" Text="{DynamicResource Str.State.Reused}" />
+                        </StackPanel>
+                    </UniformGrid>
 
-                    <Button
-                        Click="OnMinimizeClick"
-                        Style="{StaticResource Button.Window}"
-                        Tag="{StaticResource Icon.Window.Minimize}"
-                        ToolTip="{DynamicResource Str.Caption.Minimize}" />
+                    <!-- Column headers. Every width here comes from the same resource the row
+                         template uses, which is what keeps the two grids on one set of rules. -->
+                    <StackPanel Grid.Row="2" Margin="{StaticResource Gap.Section}">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{StaticResource Col.State}" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="{StaticResource Col.Dimensions}" />
+                                <ColumnDefinition Width="{StaticResource Col.Size}" />
+                                <ColumnDefinition Width="{StaticResource Col.Arrow}" />
+                                <ColumnDefinition Width="{StaticResource Col.Size}" />
+                                <ColumnDefinition Width="{StaticResource Col.Ratio}" />
+                                <ColumnDefinition Width="{StaticResource Col.Actions}" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="1"
+                                Style="{StaticResource Column.Header}"
+                                Text="{DynamicResource Str.Column.File}" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Style="{StaticResource Column.Header}"
+                                Text="{DynamicResource Str.Column.Dimensions}" />
+                            <TextBlock
+                                Grid.Column="3"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource Column.Header}"
+                                Text="{DynamicResource Str.Column.Before}" />
+                            <TextBlock
+                                Grid.Column="5"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource Column.Header}"
+                                Text="{DynamicResource Str.Column.After}" />
+                            <TextBlock
+                                Grid.Column="6"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource Column.Header}"
+                                Text="{DynamicResource Str.Column.Ratio}" />
+                        </Grid>
+                        <Border Style="{StaticResource Divider}" />
+                    </StackPanel>
 
-                    <Button Click="OnMaximizeClick">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource Button.Window}">
-                                <Setter Property="Tag" Value="{StaticResource Icon.Window.Maximize}" />
-                                <Setter Property="ToolTip" Value="{DynamicResource Str.Caption.Maximize}" />
+                    <Grid Grid.Row="3">
+                        <ListBox x:Name="ResultList"
+                            Margin="0,2,0,0"
+                            ItemContainerStyle="{StaticResource Row}"
+                            ItemsSource="{Binding Results}"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:CompressionResult}">
+                                    <Grid ToolTip="{Binding Error}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource Col.State}" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="{StaticResource Col.Dimensions}" />
+                                            <ColumnDefinition Width="{StaticResource Col.Size}" />
+                                            <ColumnDefinition Width="{StaticResource Col.Arrow}" />
+                                            <ColumnDefinition Width="{StaticResource Col.Size}" />
+                                            <ColumnDefinition Width="{StaticResource Col.Ratio}" />
+                                            <ColumnDefinition Width="{StaticResource Col.Actions}" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 6px is the smallest dot that still reads as a
+                                             deliberate colour rather than an artefact. -->
+                                        <Ellipse
+                                            Grid.Column="0"
+                                            Width="6"
+                                            Height="6"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Fill="{Binding State, Converter={StaticResource ResultStateToBrush}}" />
+
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Margin="0,0,12,0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource Text.Body}"
+                                            Text="{Binding FileName}"
+                                            TextTrimming="CharacterEllipsis" />
+
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="0,0,12,0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource Text.Numeric.Secondary}"
+                                            ToolTip="{Binding DimensionsDisplay}" Text="{Binding DimensionsDisplay}"
+                                            TextTrimming="CharacterEllipsis" />
+
+                                        <TextBlock
+                                            Grid.Column="3"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource Text.Numeric.Secondary}"
+                                            Text="{Binding OriginalSizeFormatted}" />
+
+                                        <Path
+                                            Grid.Column="4"
+                                            Width="9"
+                                            Height="9"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Data="{StaticResource Icon.ArrowRight}"
+                                            Fill="{DynamicResource Brush.Text.Disabled}"
+                                            SnapsToDevicePixels="True"
+                                            Stretch="Uniform" />
+
+                                        <TextBlock
+                                            Grid.Column="5"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource Text.Numeric}"
+                                            Text="{Binding CompressedSizeFormatted}" />
+
+                                        <StackPanel
+                                            Grid.Column="6"
+                                            HorizontalAlignment="Right"
+                                            Orientation="Horizontal">
+                                            <Path
+                                                Width="11"
+                                                Height="11"
+                                                Margin="0,0,4,0"
+                                                VerticalAlignment="Center"
+                                                Data="{StaticResource Icon.Warning}"
+                                                Fill="{DynamicResource Brush.Warning}"
+                                                SnapsToDevicePixels="True"
+                                                Stretch="Uniform"
+                                                ToolTip="{DynamicResource Str.Results.MissedTarget}"
+                                                Visibility="{Binding TargetMissed, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                Foreground="{Binding State, Converter={StaticResource ResultStateToBrush}}"
+                                                Style="{StaticResource Text.Numeric}"
+                                                Text="{Binding CompressionRatioDisplay}" />
+                                        </StackPanel>
+
+                                        <!-- Always on. These used to appear only under the
+                                             pointer, which hid the one thing worth doing with a
+                                             finished row until the mouse happened to cross it.
+                                             The column is reserved for them either way, so a
+                                             row's figures never move when one is shown; the eye
+                                             is there only where there are two files to compare,
+                                             and the reveal button stays put when it is not,
+                                             because both are pinned to the same right edge. -->
+                                        <StackPanel
+                                            Grid.Column="7"
+                                            HorizontalAlignment="Right"
+                                            Orientation="Horizontal">
+                                            <Button
+                                                Command="{Binding DataContext.PreviewResultCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource Button.Icon.Small}"
+                                                Tag="{StaticResource Icon.Eye}"
+                                                ToolTip="{DynamicResource Str.Results.Compare}"
+                                                Visibility="{Binding CanPreview, Converter={StaticResource BoolToVisibility}}" />
+                                            <Button
+                                                Margin="4,0,0,0"
+                                                Command="{Binding DataContext.RevealResultCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource Button.Icon.Small}"
+                                                Tag="{StaticResource Icon.Reveal}"
+                                                ToolTip="{DynamicResource Str.Results.Reveal}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"
+                                       Style="{StaticResource Text.Secondary}" Text="{DynamicResource Str.Desktop.NoMatches}"
+                                       Visibility="{Binding HasItems, ElementName=ResultList, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                        </Grid>
+                </Grid>
+                <!-- The same composer docks under the results once a run has started. -->
+                <StackPanel Grid.Row="1" MaxWidth="672">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                            <Setter Property="Margin" Value="32,0,32,72" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasResults}" Value="True">
+                                    <Setter Property="VerticalAlignment" Value="Bottom" />
+                                    <Setter Property="Margin" Value="32,0,32,16" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock HorizontalAlignment="Center" Margin="0,0,0,28" FontSize="28" FontWeight="SemiBold"
+                               TextAlignment="Center" TextWrapping="Wrap"
+                               Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{DynamicResource Str.Desktop.Welcome}" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
-                                        <Setter Property="Tag" Value="{StaticResource Icon.Window.Restore}" />
-                                        <Setter Property="ToolTip" Value="{DynamicResource Str.Caption.Restore}" />
+                                    <DataTrigger Binding="{Binding HasSources}" Value="True">
+                                        <Setter Property="Text" Value="{DynamicResource Str.Desktop.Ready}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </Button.Style>
-                    </Button>
-
-                    <Button
-                        Click="OnCloseClick"
-                        Style="{StaticResource Button.Window.Close}"
-                        Tag="{StaticResource Icon.Window.Close}"
-                        ToolTip="{DynamicResource Str.Caption.Close}" />
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Grid>
+                        <Border CornerRadius="26" Background="{DynamicResource Brush.Bg.Card}" BorderBrush="{DynamicResource Brush.Stroke.Default}" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.09" />
+                            </Border.Effect>
+                        </Border>
+                        <StackPanel Margin="10,11,10,10">
+                            <Grid Height="40" Margin="4,0,5,9">
+                                <Button Style="{StaticResource Surface}" Command="{Binding AddFilesCommand}" FontSize="15"
+                                        AutomationProperties.Name="{DynamicResource Str.Desktop.Files}" ToolTip="Ctrl+O"
+                                        Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                                                <Setter Property="Text" Value="{DynamicResource Str.Desktop.Prompt}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasSources}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                                                        <Setter Property="Text" Value="{Binding SourceSummary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Button>
+                                <StackPanel Margin="10,0" VerticalAlignment="Center"
+                                            Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Style="{StaticResource Text.Numeric}" Text="{Binding ProgressText}" />
+                                    <ProgressBar Margin="0,8,0,0" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Command="{Binding AddFilesCommand}" Style="{StaticResource Tool}" ToolTip="{DynamicResource Str.Desktop.Files}">
+                                        <Path Style="{StaticResource LineIcon}" StrokeThickness="1.8" Data="M3,12 H21 M12,3 V21" />
+                                    </Button>
+                                    <Button Command="{Binding AddFolderCommand}" Style="{StaticResource Tool}" ToolTip="{DynamicResource Str.Desktop.Folder}">
+                                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Folder}" />
+                                    </Button>
+                                    <Button Click="OnPasteClick" Style="{StaticResource Tool}" ToolTip="{DynamicResource Str.Desktop.Paste}"
+                                            IsEnabled="{Binding IsCompressing, Converter={StaticResource InverseBool}}">
+                                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Paste}" />
+                                    </Button>
+                                    <Button Style="{StaticResource Surface}" Command="{Binding ToggleOptionsCommand}" Height="36"
+                                            ToolTip="{DynamicResource Str.Desktop.Options}" AutomationProperties.Name="{DynamicResource Str.Desktop.Options}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Style="{StaticResource LineIcon}" Data="{StaticResource Line.Options}" Width="16" Height="16" Margin="0,0,9,0" />
+                                            <TextBlock Text="{Binding FormatLabel}" FontSize="13" />
+                                            <TextBlock Text="  ·  " Foreground="{DynamicResource Brush.Text.Tertiary}" />
+                                            <TextBlock Text="{Binding QualityLabel}" FontSize="13" />
+                                            <Path Style="{StaticResource LineIcon}" Width="10" Height="6" Margin="8,0,0,0" Data="{StaticResource Line.Chevron}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Danger}"
+                                               Text="{DynamicResource Str.Desktop.Overwrite}" FontWeight="SemiBold"
+                                               Visibility="{Binding IsOverwriting, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Style="{StaticResource Send}" Command="{Binding StartCommand}" ToolTip="{DynamicResource Str.Desktop.Start}"
+                                            ToolTipService.ShowOnDisabled="True"
+                                            Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                                        <Path Style="{StaticResource LineIcon}" StrokeThickness="2" Data="M12,20 V4 M5,11 L12,4 L19,11" />
+                                    </Button>
+                                    <Button Style="{StaticResource Send}" Command="{Binding CancelCommand}" ToolTip="{DynamicResource Str.Run.Stop}"
+                                            Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}}">
+                                        <Border Width="13" Height="13" CornerRadius="3" Background="{DynamicResource Brush.Text.OnAccent}" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Presets}" HorizontalAlignment="Center" Margin="0,19,0,0"
+                                  Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:CompressionPreset}">
+                                <Button Style="{StaticResource Suggestion}" ToolTip="{Binding Detail}"
+                                        Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Margin="0,0,8,0" Width="16" Height="16">
+                                            <Path.Style>
+                                                <Style TargetType="Path" BasedOn="{StaticResource LineIcon}">
+                                                    <Setter Property="Stroke" Value="{DynamicResource Brush.Preset.Web}" />
+                                                    <Setter Property="Data" Value="M21,12 A9,9 0 1 0 3,12 A9,9 0 1 0 21,12 M3,12 H21 M12,3 C6,8 6,16 12,21 C18,16 18,8 12,3" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Key}" Value="social">
+                                                            <Setter Property="Stroke" Value="{DynamicResource Brush.Preset.Social}" />
+                                                            <Setter Property="Data" Value="M2,11 L22,3 L15,22 L11,14 Z M11,14 L22,3" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Key}" Value="archive">
+                                                            <Setter Property="Stroke" Value="{DynamicResource Brush.Preset.Archive}" />
+                                                            <Setter Property="Data" Value="M3,4 H21 V9 H3 Z M5,9 V20 H19 V9 M10,13 H14" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Key}" Value="minimum">
+                                                            <Setter Property="Stroke" Value="{DynamicResource Brush.Preset.Minimum}" />
+                                                            <Setter Property="Data" Value="M3,3 L10,10 M3,10 H10 V3 M21,21 L14,14 M21,14 H14 V21" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{DynamicResource Str.Preset.Web}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Key}" Value="social"><Setter Property="Text" Value="{DynamicResource Str.Preset.Social}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Key}" Value="archive"><Setter Property="Text" Value="{DynamicResource Str.Preset.Archive}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Key}" Value="minimum"><Setter Property="Text" Value="{DynamicResource Str.Preset.Minimum}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,16">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="{DynamicResource Str.Desktop.Local}" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="   ·   JPG   PNG   WebP   BMP" />
                 </StackPanel>
             </Grid>
-
-            <!-- ==== Body ==================================================================== -->
-
-            <Grid Grid.Row="1" Margin="16,2,16,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="356" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- ~~~~ Sources ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
-
-                <Border
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    Padding="{StaticResource Inset.Card}"
-                    Style="{StaticResource Panel}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <Grid Grid.Row="0">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                                <Path Data="{StaticResource Icon.Folder}" Style="{StaticResource Section.Glyph}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource Text.Section}"
-                                    Text="{DynamicResource Str.Source.Heading}" />
-                                <Border
-                                    Margin="10,0,0,0"
-                                    Style="{StaticResource Chip}"
-                                    Visibility="{Binding HasSources, Converter={StaticResource BoolToVisibility}}">
-                                    <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding SourceSummary}" />
+        </Grid>
+        <Grid Background="{DynamicResource Brush.Bg.Scrim}" Visibility="{Binding IsOptionsOpen, Converter={StaticResource BoolToVisibility}}"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border Width="570" MaxHeight="756" Margin="32,54,32,32" Background="{DynamicResource Brush.Bg.Flyout}"
+                    BorderBrush="{DynamicResource Brush.Stroke.Subtle}" BorderThickness="1" CornerRadius="22" Padding="24,20,14,20"
+                    Effect="{DynamicResource Effect.Shadow.Flyout}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,6,16">
+                        <TextBlock Style="{StaticResource Text.Title}" VerticalAlignment="Center" Text="{DynamicResource Str.Desktop.Options}" />
+                        <Button Command="{Binding ToggleOptionsCommand}" Style="{StaticResource Tool}" HorizontalAlignment="Right"
+                                ToolTip="{DynamicResource Str.Settings.Close}">
+                            <Path Style="{StaticResource LineIcon}" Width="14" Height="14" Data="{StaticResource Line.Cross}" />
+                        </Button>
+                    </Grid>
+                    <Border DockPanel.Dock="Bottom" Padding="0,16,10,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Brush.Stroke.Divider}">
+                        <Button Command="{Binding ToggleOptionsCommand}" Style="{StaticResource Button.Accent}" MinWidth="84" Height="36"
+                                HorizontalAlignment="Right" Content="{DynamicResource Str.Desktop.Done}" />
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,12,10" IsEnabled="{Binding IsCompressing, Converter={StaticResource InverseBool}}">
+                            <StackPanel Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource Icon.Preset}" Style="{StaticResource Section.Glyph}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource Text.Section}"
+                                        Text="{DynamicResource Str.Preset.Heading}" />
+                                </StackPanel>
+                                <Border Margin="0,8,0,0" Style="{StaticResource Segment.Group}">
+                                    <ItemsControl ItemsSource="{Binding Presets}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type models:CompressionPreset}">
+                                                <RadioButton
+                                                    Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="{Binding Name}"
+                                                    Style="{StaticResource Segment}"
+                                                    ToolTip="{Binding Detail}">
+                                                    <!-- Both sides of the comparison are data, so it
+                                                         cannot be a converter parameter. -->
+                                                    <RadioButton.IsChecked>
+                                                        <MultiBinding Converter="{StaticResource MultiEquality}" Mode="OneWay">
+                                                            <Binding Path="Key" />
+                                                            <Binding Path="DataContext.ActivePresetKey" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                        </MultiBinding>
+                                                    </RadioButton.IsChecked>
+                                                </RadioButton>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </Border>
+
+                                <Border Margin="{StaticResource Gap.Section}" Style="{StaticResource Divider}" />
                             </StackPanel>
-
-                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                                <Button
-                                    Command="{Binding AddFilesCommand}"
-                                    Content="{DynamicResource Str.Source.AddFiles}"
-                                    Tag="{StaticResource Icon.Files}" />
-                                <Button
-                                    Margin="8,0,0,0"
-                                    Command="{Binding AddFolderCommand}"
-                                    Content="{DynamicResource Str.Source.AddFolder}"
-                                    Tag="{StaticResource Icon.FolderAdd}" />
-                                <Button
-                                    Margin="8,0,0,0"
-                                    Command="{Binding ClearSourcesCommand}"
-                                    Style="{StaticResource Button.Subtle}"
-                                    Tag="{StaticResource Icon.Trash}"
-                                    ToolTip="{DynamicResource Str.Source.Clear}"
-                                    Width="{StaticResource Size.Control}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Empty: the drop target, which is also the instruction. -->
-                        <Border
-                            Grid.Row="1"
-                            Height="104"
-                            Margin="{StaticResource Gap.Card}"
-                            Style="{StaticResource Inset}"
-                            Visibility="{Binding Sources.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=invert}">
-                            <StackPanel VerticalAlignment="Center">
-                                <Path
-                                    Width="26"
-                                    Height="26"
-                                    HorizontalAlignment="Center"
-                                    Data="{StaticResource Icon.DropTarget}"
-                                    Fill="{DynamicResource Brush.Text.Tertiary}"
-                                    SnapsToDevicePixels="True"
-                                    Stretch="Uniform" />
-                                <TextBlock
-                                    Margin="0,10,0,0"
-                                    HorizontalAlignment="Center"
-                                    Style="{StaticResource Text.Secondary}"
-                                    Text="{DynamicResource Str.Source.EmptyTitle}" />
-                                <TextBlock
-                                    Margin="0,4,0,0"
-                                    HorizontalAlignment="Center"
-                                    Style="{StaticResource Text.Caption}"
-                                    Text="{DynamicResource Str.Source.EmptyHint}" />
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Populated: one chip per source, wrapping. A list would take a fixed
-                             column of height for four entries that fit on one line. -->
-                        <ScrollViewer
-                            Grid.Row="1"
-                            MaxHeight="104"
-                            Margin="{StaticResource Gap.Card}"
-                            VerticalScrollBarVisibility="Hidden"
-                            Visibility="{Binding Sources.Count, Converter={StaticResource CountToVisibility}}">
-                            <ItemsControl ItemsSource="{Binding Sources}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type models:SourceItem}">
-                                        <!-- 14 is half of 28, which is this chip's capsule; the
-                                             9.5 the style carries is sized for a 19px caption chip
-                                             and would bow the ends at this height. -->
-                                        <Border
-                                            Height="28"
-                                            Margin="0,0,8,8"
-                                            Padding="10,0,3,0"
-                                            CornerRadius="14"
-                                            Style="{StaticResource Chip}"
-                                            ToolTip="{Binding Path}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Path
-                                                    Width="{StaticResource Size.Icon.Small}"
-                                                    Height="{StaticResource Size.Icon.Small}"
-                                                    Margin="0,-0.5,7,0"
-                                                    Fill="{DynamicResource Brush.Text.Tertiary}"
-                                                    SnapsToDevicePixels="True"
-                                                    Stretch="Uniform"
-                                                    VerticalAlignment="Center">
-                                                    <Path.Style>
-                                                        <Style TargetType="Path">
-                                                            <Setter Property="Data" Value="{StaticResource Icon.Image}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                                                                    <Setter Property="Data" Value="{StaticResource Icon.Folder}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Path.Style>
-                                                </Path>
-                                                <TextBlock
-                                                    MaxWidth="180"
-                                                    VerticalAlignment="Center"
-                                                    Style="{StaticResource Text.Body}"
-                                                    Text="{Binding DisplayName}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <Button
-                                                    Margin="6,0,0,0"
-                                                    Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource Button.Icon.Small}"
-                                                    Tag="{StaticResource Icon.Dismiss}"
-                                                    ToolTip="{DynamicResource Str.Source.Remove}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Grid>
-                </Border>
-
-                <!-- ~~~~ Results ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
-
-                <Border
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    Margin="{StaticResource Gap.Card}"
-                    Padding="{StaticResource Inset.Card}"
-                    Style="{StaticResource Panel}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <Grid Grid.Row="0">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                                <Path Data="{StaticResource Icon.Quality}" Style="{StaticResource Section.Glyph}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource Text.Section}"
-                                    Text="{DynamicResource Str.Results.Heading}" />
-                            </StackPanel>
-
-                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                                <Button
-                                    Command="{Binding ExportReportCommand}"
-                                    Content="{DynamicResource Str.Results.Export}"
-                                    Style="{StaticResource Button.Subtle}"
-                                    Tag="{StaticResource Icon.Export}" />
-                                <Button
-                                    Margin="8,0,0,0"
-                                    Command="{Binding ClearResultsCommand}"
-                                    Style="{StaticResource Button.Subtle}"
-                                    Tag="{StaticResource Icon.Trash}"
-                                    ToolTip="{DynamicResource Str.Results.Clear}"
-                                    Width="{StaticResource Size.Control}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Four figures, one line, all in tabular numerals so the run's headline
-                             does not jitter sideways as the counts tick up. -->
-                        <UniformGrid
-                            Grid.Row="1"
-                            Margin="{StaticResource Gap.Card}"
-                            Columns="4"
-                            Visibility="{Binding Summary.HasResults, Converter={StaticResource BoolToVisibility}}">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.ProcessedFiles}" />
-                                <TextBlock
-                                    Margin="0,1,0,0"
-                                    Style="{StaticResource Text.Caption}"
-                                    Text="{DynamicResource Str.Stats.Compressed}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock
-                                    Foreground="{DynamicResource Brush.Success}"
-                                    Style="{StaticResource Text.Metric}"
-                                    Text="{Binding Summary.BytesSavedFormatted}" />
-                                <TextBlock
-                                    Margin="0,1,0,0"
-                                    Style="{StaticResource Text.Caption}"
-                                    Text="{DynamicResource Str.Stats.Saved}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.OverallCompressionRatioDisplay}" />
-                                <TextBlock
-                                    Margin="0,1,0,0"
-                                    Style="{StaticResource Text.Caption}"
-                                    Text="{DynamicResource Str.Stats.Ratio}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource Text.Metric}" Text="{Binding Summary.ElapsedDisplay}" />
-                                <TextBlock
-                                    Margin="0,1,0,0"
-                                    Style="{StaticResource Text.Caption}"
-                                    Text="{DynamicResource Str.Stats.Elapsed}" />
-                            </StackPanel>
-                        </UniformGrid>
-
-                        <!-- Column headers. Every width here comes from the same resource the row
-                             template uses, which is what keeps the two grids on one set of rules. -->
-                        <StackPanel Grid.Row="2" Margin="{StaticResource Gap.Section}">
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="{StaticResource Col.State}" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="{StaticResource Col.Dimensions}" />
-                                    <ColumnDefinition Width="{StaticResource Col.Size}" />
-                                    <ColumnDefinition Width="{StaticResource Col.Arrow}" />
-                                    <ColumnDefinition Width="{StaticResource Col.Size}" />
-                                    <ColumnDefinition Width="{StaticResource Col.Ratio}" />
-                                    <ColumnDefinition Width="{StaticResource Col.Actions}" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Style="{StaticResource Column.Header}"
-                                    Text="{DynamicResource Str.Column.File}" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Style="{StaticResource Column.Header}"
-                                    Text="{DynamicResource Str.Column.Dimensions}" />
-                                <TextBlock
-                                    Grid.Column="3"
-                                    HorizontalAlignment="Right"
-                                    Style="{StaticResource Column.Header}"
-                                    Text="{DynamicResource Str.Column.Before}" />
-                                <TextBlock
-                                    Grid.Column="5"
-                                    HorizontalAlignment="Right"
-                                    Style="{StaticResource Column.Header}"
-                                    Text="{DynamicResource Str.Column.After}" />
-                                <TextBlock
-                                    Grid.Column="6"
-                                    HorizontalAlignment="Right"
-                                    Style="{StaticResource Column.Header}"
-                                    Text="{DynamicResource Str.Column.Ratio}" />
-                            </Grid>
-                            <Border Style="{StaticResource Divider}" />
-                        </StackPanel>
-
-                        <Grid Grid.Row="3">
-                            <ListBox
-                                Margin="0,2,0,0"
-                                ItemContainerStyle="{StaticResource Row}"
-                                ItemsSource="{Binding Results}"
-                                ScrollViewer.VerticalScrollBarVisibility="Hidden">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type models:CompressionResult}">
-                                        <Grid ToolTip="{Binding Error}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="{StaticResource Col.State}" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="{StaticResource Col.Dimensions}" />
-                                                <ColumnDefinition Width="{StaticResource Col.Size}" />
-                                                <ColumnDefinition Width="{StaticResource Col.Arrow}" />
-                                                <ColumnDefinition Width="{StaticResource Col.Size}" />
-                                                <ColumnDefinition Width="{StaticResource Col.Ratio}" />
-                                                <ColumnDefinition Width="{StaticResource Col.Actions}" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- 6px is the smallest dot that still reads as a
-                                                 deliberate colour rather than an artefact. -->
-                                            <Ellipse
-                                                Grid.Column="0"
-                                                Width="6"
-                                                Height="6"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
-                                                Fill="{Binding State, Converter={StaticResource ResultStateToBrush}}" />
-
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                Margin="0,0,12,0"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource Text.Body}"
-                                                Text="{Binding FileName}"
-                                                TextTrimming="CharacterEllipsis" />
-
-                                            <TextBlock
-                                                Grid.Column="2"
-                                                Margin="0,0,12,0"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource Text.Numeric.Secondary}"
-                                                Text="{Binding DimensionsDisplay}"
-                                                TextTrimming="CharacterEllipsis" />
-
-                                            <TextBlock
-                                                Grid.Column="3"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource Text.Numeric.Secondary}"
-                                                Text="{Binding OriginalSizeFormatted}" />
-
-                                            <Path
-                                                Grid.Column="4"
-                                                Width="9"
-                                                Height="9"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Data="{StaticResource Icon.ArrowRight}"
-                                                Fill="{DynamicResource Brush.Text.Disabled}"
-                                                SnapsToDevicePixels="True"
-                                                Stretch="Uniform" />
-
-                                            <TextBlock
-                                                Grid.Column="5"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource Text.Numeric}"
-                                                Text="{Binding CompressedSizeFormatted}" />
-
-                                            <StackPanel
-                                                Grid.Column="6"
-                                                HorizontalAlignment="Right"
-                                                Orientation="Horizontal">
-                                                <Path
-                                                    Width="11"
-                                                    Height="11"
-                                                    Margin="0,0,4,0"
-                                                    VerticalAlignment="Center"
-                                                    Data="{StaticResource Icon.Warning}"
-                                                    Fill="{DynamicResource Brush.Warning}"
-                                                    SnapsToDevicePixels="True"
-                                                    Stretch="Uniform"
-                                                    ToolTip="{DynamicResource Str.Results.MissedTarget}"
-                                                    Visibility="{Binding TargetMissed, Converter={StaticResource BoolToVisibility}}" />
-                                                <TextBlock
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{Binding State, Converter={StaticResource ResultStateToBrush}}"
-                                                    Style="{StaticResource Text.Numeric}"
-                                                    Text="{Binding CompressionRatioDisplay}" />
-                                            </StackPanel>
-
-                                            <!-- Always on. These used to appear only under the
-                                                 pointer, which hid the one thing worth doing with a
-                                                 finished row until the mouse happened to cross it.
-                                                 The column is reserved for them either way, so a
-                                                 row's figures never move when one is shown; the eye
-                                                 is there only where there are two files to compare,
-                                                 and the reveal button stays put when it is not,
-                                                 because both are pinned to the same right edge. -->
-                                            <StackPanel
-                                                Grid.Column="7"
-                                                HorizontalAlignment="Right"
-                                                Orientation="Horizontal">
-                                                <Button
-                                                    Command="{Binding DataContext.PreviewResultCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource Button.Icon.Small}"
-                                                    Tag="{StaticResource Icon.Eye}"
-                                                    ToolTip="{DynamicResource Str.Results.Compare}"
-                                                    Visibility="{Binding CanPreview, Converter={StaticResource BoolToVisibility}}" />
-                                                <Button
-                                                    Margin="4,0,0,0"
-                                                    Command="{Binding DataContext.RevealResultCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource Button.Icon.Small}"
-                                                    Tag="{StaticResource Icon.Reveal}"
-                                                    ToolTip="{DynamicResource Str.Results.Reveal}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <StackPanel
-                                VerticalAlignment="Center"
-                                IsHitTestVisible="False"
-                                Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=invert}">
-                                <Path
-                                    Width="24"
-                                    Height="24"
-                                    HorizontalAlignment="Center"
-                                    Data="{StaticResource Icon.Compress}"
-                                    Fill="{DynamicResource Brush.Text.Disabled}"
-                                    SnapsToDevicePixels="True"
-                                    Stretch="Uniform" />
-                                <TextBlock
-                                    Margin="0,10,0,0"
-                                    HorizontalAlignment="Center"
-                                    Style="{StaticResource Text.Secondary}"
-                                    Text="{DynamicResource Str.Results.EmptyTitle}" />
-                                <TextBlock
-                                    Margin="0,4,0,0"
-                                    HorizontalAlignment="Center"
-                                    Style="{StaticResource Text.Caption}"
-                                    Text="{DynamicResource Str.Results.EmptyHint}" />
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                </Border>
-
-                <!-- ~~~~ Settings rail ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
-
-                <Border
-                    Grid.Row="0"
-                    Grid.RowSpan="2"
-                    Grid.Column="1"
-                    Margin="12,0,0,0"
-                    Style="{StaticResource Panel}">
-                    <ScrollViewer Padding="{StaticResource Inset.Card}" VerticalScrollBarVisibility="Hidden">
-                        <StackPanel>
-
-                            <!-- Presets -->
-                            <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource Icon.Preset}" Style="{StaticResource Section.Glyph}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource Text.Section}"
-                                    Text="{DynamicResource Str.Preset.Heading}" />
-                            </StackPanel>
-                            <Border Margin="0,8,0,0" Style="{StaticResource Segment.Group}">
-                                <ItemsControl ItemsSource="{Binding Presets}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="4" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type models:CompressionPreset}">
-                                            <RadioButton
-                                                Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Content="{Binding Name}"
-                                                Style="{StaticResource Segment}"
-                                                ToolTip="{Binding Detail}">
-                                                <!-- Both sides of the comparison are data, so it
-                                                     cannot be a converter parameter. -->
-                                                <RadioButton.IsChecked>
-                                                    <MultiBinding Converter="{StaticResource MultiEquality}" Mode="OneWay">
-                                                        <Binding Path="Key" />
-                                                        <Binding Path="DataContext.ActivePresetKey" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
-                                                    </MultiBinding>
-                                                </RadioButton.IsChecked>
-                                            </RadioButton>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-
-                            <Border Margin="{StaticResource Gap.Section}" Style="{StaticResource Divider}" />
-
                             <!-- Format -->
                             <StackPanel Margin="{StaticResource Gap.Section}" Orientation="Horizontal">
                                 <Path Data="{StaticResource Icon.Image}" Style="{StaticResource Section.Glyph}" />
@@ -842,6 +1071,15 @@
 
                             <Border Margin="{StaticResource Gap.Section}" Style="{StaticResource Divider}" />
 
+                            <Grid Style="{StaticResource Field}" IsEnabled="{Binding IsFormatSelectable}">
+                                <StackPanel Margin="0,0,58,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Text.Body}" Text="{DynamicResource Str.Desktop.Reuse}" />
+                                    <TextBlock Margin="0,1,0,0" Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                                               Text="{DynamicResource Str.Desktop.ReuseHint}" />
+                                </StackPanel>
+                                <ToggleButton HorizontalAlignment="Right" IsChecked="{Binding ReuseUnchanged}"
+                                              Style="{StaticResource Switch}" ToolTip="{DynamicResource Str.Desktop.Reuse}" />
+                            </Grid>
                             <!-- Output routing -->
                             <StackPanel Margin="{StaticResource Gap.Section}" Orientation="Horizontal">
                                 <Path Data="{StaticResource Icon.Output}" Style="{StaticResource Section.Glyph}" />
@@ -987,65 +1225,7 @@
                             </WrapPanel>
                         </StackPanel>
                     </ScrollViewer>
-                </Border>
-            </Grid>
-
-            <!-- ==== Action bar ============================================================== -->
-
-            <Border
-                Grid.Row="2"
-                Margin="16,12,16,16"
-                Padding="16,12"
-                Style="{StaticResource Panel}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel
-                        Grid.Column="0"
-                        Margin="0,0,20,0"
-                        VerticalAlignment="Center">
-                        <Grid>
-                            <TextBlock
-                                Style="{StaticResource Text.Numeric.Secondary}"
-                                Text="{Binding SourceSummary}"
-                                TextTrimming="CharacterEllipsis"
-                                Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
-                            <TextBlock
-                                Style="{StaticResource Text.Numeric}"
-                                Text="{Binding ProgressText}"
-                                TextTrimming="CharacterEllipsis"
-                                Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}}" />
-                        </Grid>
-                        <ProgressBar
-                            Margin="0,9,0,0"
-                            Maximum="100"
-                            Minimum="0"
-                            Value="{Binding ProgressValue, Mode=OneWay}"
-                            Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-
-                    <StackPanel
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal">
-                        <Button
-                            Margin="0,0,8,0"
-                            Command="{Binding CancelCommand}"
-                            Content="{DynamicResource Str.Run.Stop}"
-                            MinHeight="{StaticResource Size.Action}"
-                            Tag="{StaticResource Icon.Stop}"
-                            Visibility="{Binding IsCompressing, Converter={StaticResource BoolToVisibility}}" />
-                        <Button
-                            MinWidth="128"
-                            Command="{Binding StartCommand}"
-                            Content="{DynamicResource Str.Run.Start}"
-                            Style="{StaticResource Button.Accent}"
-                            Tag="{StaticResource Icon.Play}" />
-                    </StackPanel>
-                </Grid>
+                </DockPanel>
             </Border>
         </Grid>
 

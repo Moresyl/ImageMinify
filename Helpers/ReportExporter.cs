@@ -39,7 +39,7 @@ public static class ReportExporter
                 .Append(Escape($"{result.OriginalWidth}x{result.OriginalHeight}")).Append(',')
                 .Append(Escape($"{result.Width}x{result.Height}")).Append(',')
                 .Append(result.QualityUsed.ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(Escape(Describe(result.State))).Append(',')
+                .Append(Escape(result.IsReused ? Strings.Get("Str.State.Reused") : Describe(result.State))).Append(',')
                 .Append(result.Elapsed.TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture)).Append(',')
                 .Append(Escape(result.Error ?? string.Empty))
                 .AppendLine();
@@ -53,7 +53,8 @@ public static class ReportExporter
             summary.SkippedFiles.ToString(CultureInfo.InvariantCulture),
             summary.FailedFiles.ToString(CultureInfo.InvariantCulture),
             summary.BytesSaved.ToString(CultureInfo.InvariantCulture),
-            summary.OverallCompressionRatio.ToString("F2", CultureInfo.InvariantCulture)));
+            summary.OverallCompressionRatio.ToString("F2", CultureInfo.InvariantCulture),
+            summary.ReusedFiles.ToString(CultureInfo.InvariantCulture)));
 
         // Encoding without a second BOM: the one above is already in the text.
         await File.WriteAllTextAsync(path, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), ct);

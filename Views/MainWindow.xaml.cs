@@ -1,10 +1,13 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using ImageMinify.Helpers;
 using ImageMinify.Interop;
+using ImageMinify.Models;
 using ImageMinify.Services;
 using ImageMinify.ViewModels;
 using Microsoft.Win32;
@@ -36,6 +39,7 @@ public partial class MainWindow : Window
         _viewModel.CopyTextHandler = CopyTextAsync;
 
         DataContext = _viewModel;
+        System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Results).Filter = IncludeResult;
 
         Loaded += OnLoaded;
         Closing += OnClosing;
@@ -69,12 +73,37 @@ public partial class MainWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.IsEnglish))
+        {
+            // Dynamic resources can change while a template is disabled by an
+            // overlay. Re-measure the realized labels, including recycled rows.
+            Dispatcher.InvokeAsync(() => RemeasureLabels(this), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        if (e.PropertyName == nameof(MainViewModel.HasResults) && !_viewModel.HasResults)
+        {
+            ResultSearch.Clear();
+            IssuesOnly.IsChecked = false;
+            RefreshResults();
+        }
+
         if (e.PropertyName == nameof(MainViewModel.IsDarkTheme))
         {
             // The caption buttons and the resize border are drawn by DWM, not by us, so the palette
             // swap the view model has just done does not reach them.
             WindowFrame.Apply(this, _viewModel.IsDarkTheme);
         }
+    }
+
+    private static void RemeasureLabels(DependencyObject node)
+    {
+        if (node is UIElement element)
+        {
+            element.InvalidateMeasure();
+            element.InvalidateArrange();
+        }
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            RemeasureLabels(VisualTreeHelper.GetChild(node, i));
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -107,6 +136,39 @@ public partial class MainWindow : Window
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
+    private void OnThemeClick(object sender, RoutedEventArgs e) => _viewModel.IsDarkTheme = !_viewModel.IsDarkTheme;
+
+    private bool IncludeResult(object item) => item is CompressionResult result
+        && (IssuesOnly.IsChecked != true || !result.Success || result.TargetMissed)
+        && result.FileName.Contains(ResultSearch.Text.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private void RefreshResults() => System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Results).Refresh();
+
+    private void OnResultSearchChanged(object sender, TextChangedEventArgs e) => RefreshResults();
+
+    private void OnIssueFilterClick(object sender, RoutedEventArgs e) => RefreshResults();
+
+    private async void OnPasteClick(object sender, RoutedEventArgs e)
+    {
+        if (!CanAcceptDrop()) return;
+        try
+        {
+            var paths = Clipboard.GetFileDropList().Cast<string>().ToArray();
+            if (paths.Length > 0)
+            {
+                _viewModel.AddPaths(paths);
+                return;
+            }
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Another app may have locked the clipboard.
+        }
+
+        await _viewModel.ShowMessageAsync(Strings.Get("Str.Desktop.Paste"), Strings.Get("Str.Desktop.Nothing"),
+            StatusSeverity.Informational);
+    }
+
     // ==== Keyboard ============================================================================
 
     /// <summary>
@@ -116,6 +178,56 @@ public partial class MainWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+
+        if (!_viewModel.IsDialogOpen && !_viewModel.IsSettingsOpen && !_viewModel.IsPreviewOpen)
+        {
+            if (_viewModel.IsOptionsOpen)
+            {
+                if (e.Key == Key.Escape)
+                {
+                    _viewModel.IsOptionsOpen = false;
+                    e.Handled = true;
+                }
+                return;
+            }
+            if (Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                ICommand? command = e.Key switch
+                {
+                    Key.B => _viewModel.ToggleSidebarCommand,
+                    Key.N => _viewModel.NewTaskCommand,
+                    Key.O => _viewModel.AddFilesCommand,
+                    Key.OemComma => _viewModel.ToggleOptionsCommand,
+                    Key.Enter => _viewModel.StartCommand,
+                    _ => null,
+                };
+                if (command is not null)
+                {
+                    if (!e.IsRepeat && command.CanExecute(null)) command.Execute(null);
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.V && Keyboard.FocusedElement is not TextBoxBase)
+                {
+                    OnPasteClick(this, e);
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.F && _viewModel.HasResults)
+                {
+                    ResultSearch.Focus();
+                    ResultSearch.SelectAll();
+                    e.Handled = true;
+                    return;
+                }
+            }
+            if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.O)
+            {
+                if (!e.IsRepeat && _viewModel.AddFolderCommand.CanExecute(null)) _viewModel.AddFolderCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+        }
 
         // The keyboard path into the comparison, now that there is no slider to tab to. Not taken
         // while a text box has focus: the preview is a panel rather than a real dialog, so a field
@@ -275,6 +387,7 @@ public partial class MainWindow : Window
     private bool CanAcceptDrop()
     {
         return !_viewModel.IsCompressing
+            && !_viewModel.IsOptionsOpen
             && !_viewModel.IsSettingsOpen
             && !_viewModel.IsDialogOpen
             && !_viewModel.IsPreviewOpen;

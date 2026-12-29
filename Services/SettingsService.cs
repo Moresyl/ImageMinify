@@ -51,6 +51,7 @@ public sealed class SettingsService
             // persisted form the same as the entered form means no rounding drift across restarts.
             TargetSizeBytes = Math.Max(0, ReadInt("TargetSizeKb", 0)) * 1024L,
             SkipWhenLarger = ReadBool("SkipWhenLarger", defaultValue: true),
+            ReuseUnchanged = ReadBool("ReuseUnchanged", defaultValue: true),
             OutputMode = ReadEnum("OutputMode", OutputMode.Suffix),
             OutputFolder = ReadString("OutputFolder", string.Empty),
             Suffix = ReadString("OutputSuffix", "_compressed"),
@@ -85,6 +86,7 @@ public sealed class SettingsService
             ["StripMetadata"] = options.StripMetadata,
             ["TargetSizeKb"] = (int)(options.TargetSizeBytes / 1024),
             ["SkipWhenLarger"] = options.SkipWhenLarger,
+            ["ReuseUnchanged"] = options.ReuseUnchanged,
             ["OutputMode"] = options.OutputMode.ToString(),
             ["OutputFolder"] = options.OutputFolder,
             ["OutputSuffix"] = options.Suffix,

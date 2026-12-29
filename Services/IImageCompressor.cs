@@ -15,6 +15,9 @@ public interface IImageCompressor
     /// </summary>
     IReadOnlyList<string> Expand(IEnumerable<string> paths, CompressionOptions options);
 
+    IReadOnlyList<string> Expand(IEnumerable<string> paths, CompressionOptions options, CancellationToken ct)
+        => Expand(paths, options);
+
     Task<CompressionResult> CompressAsync(
         string inputPath,
         CompressionOptions options,

@@ -24,11 +24,15 @@ public sealed record SourceItem(string Path, bool IsDirectory)
 
     public static SourceItem? TryCreate(string path)
     {
-        if (Directory.Exists(path))
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try
         {
-            return new SourceItem(path, IsDirectory: true);
+            var fullPath = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(path));
+            return new SourceItem(fullPath, File.GetAttributes(fullPath).HasFlag(FileAttributes.Directory));
         }
-
-        return File.Exists(path) ? new SourceItem(path, IsDirectory: false) : null;
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 }

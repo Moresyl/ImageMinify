@@ -22,6 +22,7 @@ public sealed class ImageCompressor : IImageCompressor
     private readonly PngCompressor _pngCompressor;
     private readonly WebpCompressor _webpCompressor;
     private readonly BmpPassthroughEncoder _bmpEncoder = new();
+    private readonly VerifiedOutputs _verified = new();
 
     public ImageCompressor(
         ExifService exifService,
@@ -42,7 +43,10 @@ public sealed class ImageCompressor : IImageCompressor
         return Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
     }
 
-    public IReadOnlyList<string> Expand(IEnumerable<string> paths, CompressionOptions options)
+    public IReadOnlyList<string> Expand(IEnumerable<string> paths, CompressionOptions options) =>
+        Expand(paths, options, CancellationToken.None);
+
+    public IReadOnlyList<string> Expand(IEnumerable<string> paths, CompressionOptions options, CancellationToken ct)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var files = new List<string>();
@@ -53,15 +57,28 @@ public sealed class ImageCompressor : IImageCompressor
         {
             RecurseSubdirectories = options.Recursive,
             IgnoreInaccessible = true,
-            AttributesToSkip = FileAttributes.System,
+            AttributesToSkip = FileAttributes.System | FileAttributes.ReparsePoint,
         };
 
         foreach (var path in paths)
         {
+            ct.ThrowIfCancellationRequested();
             if (Directory.Exists(path))
             {
+                // Exclude only nested destinations. A source may itself be the chosen output folder.
+                var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+                var destination = options.OutputMode == OutputMode.CustomFolder && !string.IsNullOrWhiteSpace(options.OutputFolder)
+                    ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.OutputFolder)) + Path.DirectorySeparatorChar
+                    : null;
+                var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+                if (destination?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) != true ||
+                    destination.Length <= prefix.Length)
+                    destination = null;
                 foreach (var file in Directory.EnumerateFiles(path, "*", enumeration))
                 {
+                    ct.ThrowIfCancellationRequested();
+                    if (destination is not null && Path.GetFullPath(file).StartsWith(destination, StringComparison.OrdinalIgnoreCase))
+                        continue;
                     Add(file);
                 }
             }
@@ -180,18 +197,30 @@ public sealed class ImageCompressor : IImageCompressor
             return CompressionResult.Failure(inputPath, Strings.Get("Str.Error.UnsupportedFormat"));
         }
 
+        if (options.HasInvalidSuffix)
+            return CompressionResult.Failure(inputPath, Strings.Get("Str.Error.InvalidSuffix"));
+
         try
         {
             ct.ThrowIfCancellationRequested();
 
-            var originalSize = new FileInfo(inputPath).Length;
+            var reuse = options.ReuseUnchanged && options.OutputMode != OutputMode.Overwrite;
+            // Keep the source stable between hashing and decoding. Overwrite runs
+            // never take this extra handle or consult the index.
+            using var source = reuse ? File.OpenRead(inputPath) : null;
+            var originalSize = source?.Length ?? new FileInfo(inputPath).Length;
             var inputExtension = Path.GetExtension(inputPath);
             var outputExtension = ResolveOutputExtension(inputExtension, options);
             var encoder = ResolveEncoder(outputExtension);
             var outputPath = BuildOutputPath(inputPath, outputExtension, options, sourceRoot);
 
-            // Image.Load reads the file to completion and closes the handle, so the source is not
-            // locked afterwards — which is what lets Overwrite write back over this same path.
+            var key = new VerifiedOutputs.Key(Path.GetFullPath(inputPath), Path.GetFullPath(outputPath), options);
+            var sourceHash = source is null ? null : VerifiedOutputs.Hash(source, ct);
+            if (sourceHash is not null && _verified.Find(key, sourceHash, ct) is { } match)
+            {
+                return match with { IsReused = true, Elapsed = Stopwatch.GetElapsedTime(started) };
+            }
+
             using Image image = PngHighDepth.RequiresPreservation(inputPath, outputExtension)
                 ? Image.Load<Rgba64>(inputPath)
                 : Image.Load<Rgba32>(inputPath);
@@ -259,13 +288,12 @@ public sealed class ImageCompressor : IImageCompressor
                 };
             }
 
-            outputPath = WriteAtomic(outputPath, payload, options.OutputMode == OutputMode.Overwrite);
-            encoder.PostProcess(outputPath, options.StripMetadata);
-
-            var compressedSize = new FileInfo(outputPath).Length;
+            var written = WriteAtomic(outputPath, payload, options, encoder, ct);
+            outputPath = written.Path;
+            var compressedSize = written.Size;
             var ratio = originalSize == 0 ? 0 : (1 - (double)compressedSize / originalSize) * 100;
 
-            return new CompressionResult
+            var result = new CompressionResult
             {
                 OriginalPath = inputPath,
                 CompressedPath = outputPath,
@@ -283,6 +311,9 @@ public sealed class ImageCompressor : IImageCompressor
                 TargetMissed = options.TargetSizeBytes > 0 && (!metTarget || compressedSize > options.TargetSizeBytes),
                 Elapsed = Stopwatch.GetElapsedTime(started),
             };
+            if (sourceHash is not null && written.Hash is not null)
+                _verified.Remember(key, sourceHash, written.Hash, result);
+            return result;
         }
         catch (OperationCanceledException)
         {
@@ -547,8 +578,10 @@ public sealed class ImageCompressor : IImageCompressor
     /// it. Writing straight to the destination would have a window where the user's only copy is a
     /// truncated one.
     /// </remarks>
-    private static string WriteAtomic(string outputPath, byte[] payload, bool overwrite)
+    private static (string Path, long Size, byte[]? Hash) WriteAtomic(
+        string outputPath, byte[] payload, CompressionOptions options, IFormatEncoder encoder, CancellationToken ct)
     {
+        var overwrite = options.OutputMode == OutputMode.Overwrite;
         var directory = Path.GetDirectoryName(outputPath);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -562,23 +595,34 @@ public sealed class ImageCompressor : IImageCompressor
         try
         {
             File.WriteAllBytes(tempPath, payload);
+            ct.ThrowIfCancellationRequested();
+            encoder.PostProcess(tempPath, options.StripMetadata);
+            var size = new FileInfo(tempPath).Length;
+            byte[]? hash = null;
+            if (!overwrite && options.ReuseUnchanged)
+            {
+                using var output = File.OpenRead(tempPath);
+                hash = VerifiedOutputs.Hash(output, ct);
+            }
+            ct.ThrowIfCancellationRequested();
             if (overwrite)
             {
                 File.Move(tempPath, outputPath, overwrite: true);
-                return outputPath;
+                return (outputPath, size, hash);
             }
 
             // File.Move without overwrite atomically claims the name, including races
             // between batch workers or other processes. Never replace an unrelated file.
             for (var index = 1; index <= 10000; index++)
             {
+                ct.ThrowIfCancellationRequested();
                 var candidate = index == 1 ? outputPath : Path.Combine(
                     directory ?? AppContext.BaseDirectory,
                     $"{Path.GetFileNameWithoutExtension(outputPath)}_{index}{Path.GetExtension(outputPath)}");
                 try
                 {
                     File.Move(tempPath, candidate, overwrite: false);
-                    return candidate;
+                    return (candidate, size, hash);
                 }
                 catch (IOException) when (File.Exists(candidate) || Directory.Exists(candidate))
                 {
